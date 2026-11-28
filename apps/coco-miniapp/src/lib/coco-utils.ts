@@ -25,6 +25,17 @@ export function isValidEvmAddress(value: string): boolean {
 }
 
 /**
+ * Parses a custom USD top-up amount string within Mini App guardrails ($0.50–$50.00).
+ */
+export function parseCustomUsdAmount(raw: string): number | null {
+  const normalized = raw.trim().replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+  const num = Number(normalized);
+  if (!Number.isFinite(num) || num < 0.5 || num > 50) return null;
+  return Number(num.toFixed(2));
+}
+
+/**
  * Encodes standard ERC-20 `transfer(address to, uint256 value)` calldata for USDC (6 decimals).
  */
 export function encodeErc20Transfer(recipient: string, amountUsd: number): string {

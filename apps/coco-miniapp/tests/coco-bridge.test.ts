@@ -6,6 +6,7 @@ import {
   isValidEvmAddress,
   isValidSolanaAddress,
   parseCocoSdkError,
+  parseCustomUsdAmount,
   POLYGON_CHAIN_ID,
   POLYGON_USDC_ADDRESS,
 } from "../src/lib/coco-utils";
@@ -14,6 +15,12 @@ import {
   buildSolanaExplorerTxUrl,
   submitTopUpReceipt,
 } from "../src/lib/topup-client";
+import {
+  calculateVesEquivalent,
+  formatVes,
+  parseDolarApiOficial,
+  parseOpenErApiVes,
+} from "../src/lib/ves-rate";
 
 test("isInCocoWebView detects Flutter bridge safely and never crashes outside WebView", () => {
   assert.equal(isInCocoWebView(), false);
@@ -157,4 +164,41 @@ test("submitTopUpReceipt syncs polygon_usdc and pago_movil_bs payloads and handl
   );
   assert.equal(netErrRes.synced, false);
   assert.match(netErrRes.errorMessage ?? "", /ECONNREFUSED/);
+});
+
+test("official VES rate parsers, math, and es-VE formatting work accurately", () => {
+  const bcvQuote = parseDolarApiOficial({
+    moneda: "USD",
+    fuente: "oficial",
+    promedio: 926.3592,
+    fechaActualizacion: "2026-11-27T00:00:00-04:00",
+  });
+  assert.ok(bcvQuote);
+  assert.equal(bcvQuote.rate, 926.3592);
+  assert.equal(bcvQuote.source, "BCV (DolarApi)");
+
+  const fallbackQuote = parseOpenErApiVes({
+    result: "success",
+    time_last_update_utc: "Sat, 28 Nov 2026 00:02:31 +0000",
+    rates: { VES: 928.5454 },
+  });
+  assert.ok(fallbackQuote);
+  assert.equal(fallbackQuote.rate, 928.5454);
+
+  assert.equal(parseDolarApiOficial({ promedio: 0 }), null);
+  assert.equal(parseDolarApiOficial(null), null);
+  assert.equal(parseOpenErApiVes({ rates: { VES: -1 } }), null);
+
+  const bsFor3Usd = calculateVesEquivalent(3, 926.3592);
+  assert.equal(bsFor3Usd, 2779.08);
+  assert.equal(formatVes(bsFor3Usd), "2.779,08");
+  assert.equal(formatVes(926.36), "926,36");
+  assert.throws(() => calculateVesEquivalent(0, 926.3592));
+
+  assert.equal(parseCustomUsdAmount("10"), 10);
+  assert.equal(parseCustomUsdAmount("2,5"), 2.5);
+  assert.equal(parseCustomUsdAmount("0.50"), 0.5);
+  assert.equal(parseCustomUsdAmount("0.20"), null);
+  assert.equal(parseCustomUsdAmount("75"), null);
+  assert.equal(parseCustomUsdAmount("abc"), null);
 });

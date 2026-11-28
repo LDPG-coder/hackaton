@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["src/lib/coco-utils.ts", "src/lib/topup-client.ts", "tests/**/*.ts"]
+  "include": ["src/lib/coco-utils.ts", "src/lib/topup-client.ts", "src/lib/ves-rate.ts", "tests/**/*.ts"]
 }

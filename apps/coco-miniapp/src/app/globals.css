@@ -53,3 +53,57 @@ li {
     border: 1px solid ButtonText;
   }
 }
+
+.coco-disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.coco-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.coco-disclosure > summary::before {
+  content: "";
+  inline-size: 1em;
+  block-size: 1em;
+  flex-shrink: 0;
+  background-color: #a3a3a3;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+  rotate: -90deg;
+}
+
+.coco-disclosure[open] > summary::before {
+  rotate: 0deg;
+  background-color: #00af71;
+}
+
+.coco-disclosure::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.coco-disclosure:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .coco-disclosure > summary::before {
+    transition: rotate 0.2s ease, background-color 0.2s ease;
+  }
+
+  .coco-disclosure::details-content {
+    transition:
+      block-size 0.25s ease-in-out,
+      content-visibility 0.25s ease-in-out,
+      display 0.25s ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
