@@ -6,3 +6,5 @@ ignoredBuiltDependencies:
   - bufferutil
   - utf-8-validate
 
+minimumReleaseAgeExclude:
+  - lucide-react@1.83.0
