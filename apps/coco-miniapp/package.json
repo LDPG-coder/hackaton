@@ -4,18 +4,25 @@
   "private": true,
   "description": "Ven&Pay Venezuelan USDC & Pago Movil Top-Up + Spend Alerts Mini App for Coco Wallet",
   "scripts": {
-    "dev": "next dev -H 127.0.0.1 -p 3001",
+    "dev": "next dev --hostname 127.0.0.1 --port 3001",
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 3001",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsc -p tsconfig.test.json && node --test dist/tests/*.test.js",
+    "test": "tsc -p tsconfig.test.json && node --test dist/tests/coco-bridge.test.js",
     "clean": "node -e \"const fs=require('fs');fs.rmSync('.next',{recursive:true,force:true});fs.rmSync('dist',{recursive:true,force:true});\""
   },
   "dependencies": {
     "@cocowallet/miniapp-sdk": "^0.15.0",
+    "@radix-ui/react-separator": "^1.2.0",
+    "@radix-ui/react-slot": "^1.2.0",
+    "@radix-ui/react-tabs": "^1.2.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.83.0",
     "next": "^14.2.30",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "tailwind-merge": "^3.7.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

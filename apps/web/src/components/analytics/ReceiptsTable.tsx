@@ -1,9 +1,23 @@
+"use client";
+
+import { useState } from "react";
+import { ExternalLinkIcon } from "../marketplace/ui/icons";
+import { Badge } from "../marketplace/ui/primitives";
 import styles from "./analytics-table.module.css";
-import { truncateMiddle, type CallReceiptRecord } from "./types";
+import { truncateMiddle, type AnalyticsHarness, type CallReceiptRecord } from "./types";
 
 interface ReceiptsTableProps {
   receipts: CallReceiptRecord[];
 }
+
+const HARNESS_FILTERS: ReadonlyArray<"all" | AnalyticsHarness> = [
+  "all",
+  "antigravity",
+  "opencode",
+  "cursor",
+  "claude",
+  "sandbox",
+];
 
 function formatTimestamp(iso: string): string {
   const date = new Date(iso);
@@ -17,22 +31,58 @@ function formatTimestamp(iso: string): string {
 }
 
 export function ReceiptsTable({ receipts }: ReceiptsTableProps) {
+  const [harnessFilter, setHarnessFilter] = useState<"all" | AnalyticsHarness>("all");
+
+  const filtered =
+    harnessFilter === "all"
+      ? receipts
+      : receipts.filter((receipt) => receipt.harness === harnessFilter);
+
   return (
     <section aria-labelledby="receipts-table-heading" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="receipts-table-heading" className="text-lg font-bold text-white">
           On-Chain x402 Call Receipts
         </h2>
-        <span className="text-xs text-zinc-400">
-          {receipts.length} {receipts.length === 1 ? "receipt" : "receipts"} recorded
+        <span className="text-xs tabular-nums text-zinc-400">
+          {filtered.length} {filtered.length === 1 ? "receipt" : "receipts"} shown
         </span>
       </div>
 
-      {receipts.length === 0 ? (
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 text-sm text-zinc-400">
-          No paid calls recorded yet. Run a live call from{" "}
-          <span className="font-semibold text-white">/sandbox</span> or your connected Antigravity /
-          OpenCode harness to see verifiable Solana Devnet settlements here.
+      {receipts.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter receipts by harness">
+          {HARNESS_FILTERS.map((filter) => {
+            const active = harnessFilter === filter;
+            return (
+              <button
+                key={filter}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setHarnessFilter(filter)}
+                className={`min-h-[44px] rounded-xl border px-3 py-1.5 text-xs font-semibold capitalize transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
+                  active
+                    ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
+                    : "border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:border-zinc-700 hover:text-white"
+                }`}
+              >
+                {filter}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6 text-sm text-zinc-400">
+          {receipts.length === 0 ? (
+            <>
+              No paid calls recorded yet. Run a live call from{" "}
+              <span className="font-semibold text-white">/sandbox</span> or your connected
+              Antigravity / OpenCode harness to see verifiable Solana Devnet settlements here.
+            </>
+          ) : (
+            <>No receipts matched the &ldquo;{harnessFilter}&rdquo; harness filter.</>
+          )}
         </div>
       ) : (
         <div
@@ -57,35 +107,41 @@ export function ReceiptsTable({ receipts }: ReceiptsTableProps) {
               </tr>
             </thead>
             <tbody>
-              {receipts.map((receipt) => {
+              {filtered.map((receipt) => {
                 const sol = (receipt.amountLamports / 1_000_000_000).toFixed(4);
-                const explorerUrl = receipt.txSignature
-                  ? `https://explorer.solana.com/tx/${receipt.txSignature}?cluster=devnet`
-                  : null;
+                const explorerUrl = receipt.explorerUrl || null;
+                const isError = receipt.status === "provider_error";
 
                 return (
                   <tr key={receipt.id}>
                     <th scope="row">
-                      <span className="font-mono text-xs text-emerald-300">{receipt.toolSlug}</span>
+                      <div className="flex flex-col">
+                        <span className="font-mono text-xs text-emerald-300">{receipt.toolSlug}</span>
+                        {receipt.inputSummary ? (
+                          <span className="max-w-[200px] truncate text-[11px] font-normal text-zinc-400">
+                            {receipt.inputSummary}
+                          </span>
+                        ) : null}
+                      </div>
                     </th>
                     <td>
-                      <span className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-xs font-medium capitalize text-zinc-200">
+                      <Badge variant="neutral" className="capitalize">
                         {receipt.harness}
-                      </span>
+                      </Badge>
                     </td>
-                    <td>
+                    <td className="tabular-nums">
                       <span className="font-mono text-xs text-white">{sol} SOL</span>{" "}
                       <span className="text-xs text-zinc-400">
                         (${receipt.estimatedUsd.toFixed(3)})
                       </span>
                     </td>
-                    <td className="font-mono text-xs text-zinc-300">
+                    <td className="font-mono text-xs tabular-nums text-zinc-300">
                       {receipt.latencyMs}ms{receipt.cached ? " · cached" : ""}
                     </td>
                     <td>
-                      <span className="inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                      <Badge variant={isError ? "destructive" : "emerald"}>
                         {receipt.status}
-                      </span>
+                      </Badge>
                     </td>
                     <td>
                       {explorerUrl ? (
@@ -95,9 +151,10 @@ export function ReceiptsTable({ receipts }: ReceiptsTableProps) {
                           rel="noreferrer"
                           title={receipt.txSignature}
                           aria-label={`View transaction ${receipt.txSignature} on Solana Explorer`}
-                          className="inline-flex min-h-[44px] items-center font-mono text-xs font-medium text-emerald-400 underline underline-offset-4 hover:text-emerald-300"
+                          className="inline-flex min-h-[44px] items-center gap-1 font-mono text-xs font-medium text-emerald-400 underline underline-offset-4 hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
                         >
-                          {truncateMiddle(receipt.txSignature)} &nearr;
+                          {truncateMiddle(receipt.txSignature)}
+                          <ExternalLinkIcon />
                         </a>
                       ) : (
                         <span className="text-xs text-zinc-500">Pending</span>

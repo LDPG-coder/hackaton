@@ -1,8 +1,12 @@
 import Link from "next/link";
 import { ComingSoonSection } from "../components/marketplace/ComingSoonSection";
+import { HarnessQuickstartTabs } from "../components/marketplace/HarnessQuickstartTabs";
 import { MarketplaceNav } from "../components/marketplace/MarketplaceNav";
+import { SavingsCalculator } from "../components/marketplace/SavingsCalculator";
 import { VerifiedToolsGrid } from "../components/marketplace/VerifiedToolsGrid";
 import { COMBINED_RETAIL_MONTHLY_USD } from "../components/marketplace/catalog";
+import { ShieldCheckIcon, ZapIcon } from "../components/marketplace/ui/icons";
+import { Badge, buttonClasses } from "../components/marketplace/ui/primitives";
 
 const SUPPORTED_HARNESSES = [
   { name: "Antigravity Desktop & CLI", mode: "stdio + plugin.json" },
@@ -16,18 +20,26 @@ export default function HomePage() {
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <MarketplaceNav activeRoute="marketplace" />
 
-      <main className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-8 sm:px-6 sm:py-12">
+      <main
+        id="main-content"
+        className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-8 sm:px-6 sm:py-12"
+      >
         {/* Hero */}
         <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 p-6 sm:p-10">
-          <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr] lg:items-center">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 left-12 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl"
+          />
+
+          <div className="relative grid gap-8 lg:grid-cols-[1.5fr_1fr] lg:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-                  x402 Micropayments on Solana Devnet
-                </span>
-                <span className="rounded-full border border-violet-500/40 bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-300">
-                  Built at Build Station Caracas
-                </span>
+                <Badge variant="emerald">x402 Micropayments on Solana Devnet</Badge>
+                <Badge variant="violet">Built at Build Station Caracas</Badge>
               </div>
 
               <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-white sm:text-5xl [text-wrap:balance]">
@@ -51,19 +63,21 @@ export default function HomePage() {
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
                   href="/sandbox"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400"
+                  className={buttonClasses("default", "lg")}
                 >
+                  <ZapIcon className="h-4 w-4" />
                   Launch 1-Click Devnet Sandbox
                 </Link>
                 <Link
                   href="/vault"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-semibold text-white transition hover:border-emerald-500/50 hover:bg-zinc-800"
+                  className={buttonClasses("secondary", "lg")}
                 >
+                  <ShieldCheckIcon className="h-4 w-4 text-emerald-400" />
                   Manage AgentVault &amp; Plugin Config
                 </Link>
                 <Link
                   href="/analytics"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white"
+                  className={buttonClasses("outline", "lg")}
                 >
                   Analytics &amp; Receipts
                 </Link>
@@ -71,7 +85,7 @@ export default function HomePage() {
             </div>
 
             {/* 15-Second Flow Explainer */}
-            <aside className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-5">
+            <aside className="rounded-2xl border border-zinc-800 bg-zinc-950/90 p-5 shadow-inner">
               <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
                 How x402 Settlement Works
               </p>
@@ -109,11 +123,11 @@ export default function HomePage() {
             </aside>
           </div>
 
-          <div className="mt-8 grid gap-3 border-t border-zinc-800/80 pt-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative mt-8 grid gap-3 border-t border-zinc-800/80 pt-5 sm:grid-cols-2 lg:grid-cols-4">
             {SUPPORTED_HARNESSES.map((item) => (
               <div
                 key={item.name}
-                className="rounded-xl border border-zinc-800/80 bg-zinc-900/50 px-3.5 py-2.5"
+                className="rounded-xl border border-zinc-800/80 bg-zinc-900/60 px-3.5 py-2.5"
               >
                 <p className="text-xs font-semibold text-white">{item.name}</p>
                 <p className="mt-0.5 font-mono text-[11px] text-zinc-400">{item.mode}</p>
@@ -124,6 +138,12 @@ export default function HomePage() {
 
         {/* Verified Tools Marketplace */}
         <VerifiedToolsGrid />
+
+        {/* Interactive SaaS Savings Estimator */}
+        <SavingsCalculator />
+
+        {/* Universal Harness Quickstart */}
+        <HarnessQuickstartTabs />
 
         {/* Coming Soon Community MCPs */}
         <ComingSoonSection />
