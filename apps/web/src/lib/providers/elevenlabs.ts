@@ -1,13 +1,10 @@
 import { z } from "zod";
+import { BaseMcpToolProvider } from "./base-provider";
 import {
-  DEFAULT_PROVIDER_TIMEOUT_MS,
   ProviderError,
   fetchWithTimeout,
-  resolveTimeoutMs,
   type FetchLike,
-  type McpToolProvider,
   type ToolExecutionContext,
-  type ToolExecutionResult,
 } from "./types";
 
 export const ELEVENLABS_MAX_CHARS = 300;
@@ -51,9 +48,11 @@ export interface ElevenLabsProviderOptions {
   fetchImpl?: FetchLike;
 }
 
-export class ElevenLabsProvider implements McpToolProvider<ElevenLabsInput, ElevenLabsOutput> {
+export class ElevenLabsProvider extends BaseMcpToolProvider<ElevenLabsInput, ElevenLabsOutput> {
   readonly slug = "elevenlabs_tts" as const;
   readonly name = "ElevenLabs Voice TTS";
+  readonly priceLamports = 5_000_000;
+  readonly retailMonthlyUsd = 22;
   readonly inputSchema = ElevenLabsInputSchema;
 
   private readonly apiKey?: string;
@@ -63,6 +62,7 @@ export class ElevenLabsProvider implements McpToolProvider<ElevenLabsInput, Elev
   private readonly fetchImpl: FetchLike;
 
   constructor(options: ElevenLabsProviderOptions = {}) {
+    super();
     this.apiKey = options.apiKey ?? process.env.ELEVENLABS_API_KEY;
     this.defaultVoiceId = options.defaultVoiceId ?? process.env.ELEVENLABS_VOICE_ID;
     this.defaultModelId = options.defaultModelId ?? DEFAULT_MODEL_ID;
@@ -70,17 +70,16 @@ export class ElevenLabsProvider implements McpToolProvider<ElevenLabsInput, Elev
     this.fetchImpl = options.fetchImpl ?? fetch;
   }
 
-  async execute(
-    rawInput: unknown,
-    context: ToolExecutionContext = {}
-  ): Promise<ToolExecutionResult<ElevenLabsOutput>> {
-    const startMs = Date.now();
-    const parsed = this.inputSchema.safeParse(rawInput);
-    if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message ?? "Invalid ElevenLabs TTS input";
-      throw new ProviderError("VALIDATION_ERROR", msg, 400);
-    }
+  protected override summarizeInput(input: ElevenLabsInput): string {
+    const preview = input.text.replace(/\s+/g, " ").slice(0, 48);
+    return `TTS (${input.text.length} chars): "${preview}"`;
+  }
 
+  protected override async executeCore(
+    input: ElevenLabsInput,
+    _context: ToolExecutionContext,
+    timeoutMs: number
+  ): Promise<ElevenLabsOutput> {
     const apiKey = (this.apiKey ?? process.env.ELEVENLABS_API_KEY)?.trim();
     if (!apiKey) {
       throw new ProviderError(
@@ -90,14 +89,12 @@ export class ElevenLabsProvider implements McpToolProvider<ElevenLabsInput, Elev
       );
     }
 
-    const input = parsed.data;
     const voiceId =
       input.voiceId ||
       this.defaultVoiceId?.trim() ||
       process.env.ELEVENLABS_VOICE_ID?.trim() ||
       DEFAULT_VOICE_ID;
     const modelId = input.modelId || this.defaultModelId;
-    const timeoutMs = resolveTimeoutMs(context.timeoutMs, DEFAULT_PROVIDER_TIMEOUT_MS);
 
     const response = await fetchWithTimeout(
       this.fetchImpl,
@@ -133,17 +130,12 @@ export class ElevenLabsProvider implements McpToolProvider<ElevenLabsInput, Elev
     }
 
     return {
-      slug: this.slug,
-      output: {
-        audioBase64: audioBuffer.toString("base64"),
-        mimeType: "audio/mpeg",
-        byteLength: audioBuffer.byteLength,
-        charCount: input.text.length,
-        voiceId,
-        modelId,
-      },
-      cached: false,
-      latencyMs: Date.now() - startMs,
+      audioBase64: audioBuffer.toString("base64"),
+      mimeType: "audio/mpeg",
+      byteLength: audioBuffer.byteLength,
+      charCount: input.text.length,
+      voiceId,
+      modelId,
     };
   }
 }

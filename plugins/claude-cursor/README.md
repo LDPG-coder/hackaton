@@ -10,4 +10,5 @@ Standard `.mcp.json` configuration for connecting **Claude Code** or **Cursor** 
    pnpm --filter mcp-plugin build
    ```
 2. Copy `plugins/claude-cursor/.mcp.json` to your project root (or Cursor `~/.cursor/mcp.json`) and set `VENPAY_PROGRAM_ID`, `VENPAY_VAULT_OWNER`, and `VENPAY_DELEGATE_KEYPAIR_PATH` (never commit real keypair paths or secrets).
-3. Restart or reload MCP servers in Claude Code / Cursor and call `venpay_vault_status` to confirm connectivity.
+3. For Cursor, set `"VENPAY_HARNESS": "cursor"` (defaults to `"claude"` for Claude Code) so Analytics attributes receipts accurately.
+4. Restart or reload MCP servers in Claude Code / Cursor and call `venpay_vault_status` to confirm connectivity.

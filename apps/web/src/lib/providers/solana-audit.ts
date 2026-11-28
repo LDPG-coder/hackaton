@@ -1,13 +1,10 @@
 import { z } from "zod";
+import { BaseMcpToolProvider } from "./base-provider";
 import {
-  DEFAULT_PROVIDER_TIMEOUT_MS,
   ProviderError,
   fetchWithTimeout,
-  resolveTimeoutMs,
   type FetchLike,
-  type McpToolProvider,
   type ToolExecutionContext,
-  type ToolExecutionResult,
 } from "./types";
 
 const BASE58_PUBKEY_REGEX = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -19,8 +16,8 @@ export const SolanaAuditInputSchema = z.object({
     .string()
     .trim()
     .regex(BASE58_PUBKEY_REGEX, "Invalid Solana Base58 address"),
-  network: z.enum(["devnet", "mainnet-beta"]).default("devnet"),
-  recentTxLimit: z.number().int().min(1).max(10).default(5),
+  network: z.enum(["devnet", "mainnet-beta"]).optional(),
+  recentTxLimit: z.number().int().min(1).max(10).optional(),
 });
 
 export type SolanaAuditInput = z.infer<typeof SolanaAuditInputSchema>;
@@ -65,9 +62,14 @@ interface JsonRpcResponse<T> {
   error?: { code?: number; message?: string };
 }
 
-export class SolanaAuditProvider implements McpToolProvider<SolanaAuditInput, SolanaAuditOutput> {
+export class SolanaAuditProvider extends BaseMcpToolProvider<
+  SolanaAuditInput,
+  SolanaAuditOutput
+> {
   readonly slug = "solana_audit" as const;
   readonly name = "Solana On-Chain Audit";
+  readonly priceLamports = 1_000_000;
+  readonly retailMonthlyUsd = 49;
   readonly inputSchema = SolanaAuditInputSchema;
 
   private readonly devnetRpcUrl?: string;
@@ -75,9 +77,19 @@ export class SolanaAuditProvider implements McpToolProvider<SolanaAuditInput, So
   private readonly fetchImpl: FetchLike;
 
   constructor(options: SolanaAuditProviderOptions = {}) {
+    super();
     this.devnetRpcUrl = options.devnetRpcUrl;
     this.mainnetRpcUrl = options.mainnetRpcUrl;
     this.fetchImpl = options.fetchImpl ?? fetch;
+  }
+
+  protected override summarizeInput(input: SolanaAuditInput): string {
+    const network = input.network ?? "devnet";
+    const short =
+      input.address.length > 12
+        ? `${input.address.slice(0, 6)}...${input.address.slice(-4)}`
+        : input.address;
+    return `${short} (${network})`;
   }
 
   private resolveRpcUrl(network: "devnet" | "mainnet-beta"): string {
@@ -138,20 +150,14 @@ export class SolanaAuditProvider implements McpToolProvider<SolanaAuditInput, So
     return body.result as T;
   }
 
-  async execute(
-    rawInput: unknown,
-    context: ToolExecutionContext = {}
-  ): Promise<ToolExecutionResult<SolanaAuditOutput>> {
-    const startMs = Date.now();
-    const parsed = this.inputSchema.safeParse(rawInput);
-    if (!parsed.success) {
-      const msg = parsed.error.issues[0]?.message ?? "Invalid Solana audit input";
-      throw new ProviderError("VALIDATION_ERROR", msg, 400);
-    }
-
-    const input = parsed.data;
-    const rpcUrl = this.resolveRpcUrl(input.network);
-    const timeoutMs = resolveTimeoutMs(context.timeoutMs, DEFAULT_PROVIDER_TIMEOUT_MS);
+  protected override async executeCore(
+    input: SolanaAuditInput,
+    _context: ToolExecutionContext,
+    timeoutMs: number
+  ): Promise<SolanaAuditOutput> {
+    const network = input.network ?? "devnet";
+    const recentTxLimit = input.recentTxLimit ?? 5;
+    const rpcUrl = this.resolveRpcUrl(network);
 
     const [balanceRes, accountRes, tokensRes, sigsRes] = await Promise.all([
       this.rpcCall<{ value: number }>(
@@ -165,7 +171,6 @@ export class SolanaAuditProvider implements McpToolProvider<SolanaAuditInput, So
           executable?: boolean;
           owner?: string;
           space?: number;
-          data?: unknown;
         } | null;
       }>(
         rpcUrl,
@@ -193,8 +198,7 @@ export class SolanaAuditProvider implements McpToolProvider<SolanaAuditInput, So
         [
           input.address,
           { programId: SPL_TOKEN_PROGRAM_ID },
-          { encoding: "jsonParsed", commitment: "confirmed" },
-        ],
+          { encoding: "jsonParsed", commitment: "confirmed" }],
         timeoutMs
       ),
       this.rpcCall<
@@ -208,7 +212,7 @@ export class SolanaAuditProvider implements McpToolProvider<SolanaAuditInput, So
       >(
         rpcUrl,
         "getSignaturesForAddress",
-        [input.address, { limit: input.recentTxLimit, commitment: "confirmed" }],
+        [input.address, { limit: recentTxLimit, commitment: "confirmed" }],
         timeoutMs
       ),
     ]);
@@ -233,25 +237,20 @@ export class SolanaAuditProvider implements McpToolProvider<SolanaAuditInput, So
       confirmationStatus: sig.confirmationStatus ?? null,
     }));
 
-    const clusterSuffix = input.network === "devnet" ? "?cluster=devnet" : "";
+    const clusterSuffix = network === "devnet" ? "?cluster=devnet" : "";
 
     return {
-      slug: this.slug,
-      output: {
-        address: input.address,
-        network: input.network,
-        balanceLamports,
-        balanceSol: balanceLamports / LAMPORTS_PER_SOL,
-        existsOnChain: accountInfo !== null,
-        executable: Boolean(accountInfo?.executable),
-        ownerProgram: accountInfo?.owner ?? null,
-        dataLength: typeof accountInfo?.space === "number" ? accountInfo.space : 0,
-        tokenAccounts,
-        recentTransactions,
-        explorerUrl: `https://explorer.solana.com/address/${input.address}${clusterSuffix}`,
-      },
-      cached: false,
-      latencyMs: Date.now() - startMs,
+      address: input.address,
+      network,
+      balanceLamports,
+      balanceSol: balanceLamports / LAMPORTS_PER_SOL,
+      existsOnChain: accountInfo !== null,
+      executable: Boolean(accountInfo?.executable),
+      ownerProgram: accountInfo?.owner ?? null,
+      dataLength: typeof accountInfo?.space === "number" ? accountInfo.space : 0,
+      tokenAccounts,
+      recentTransactions,
+      explorerUrl: `https://explorer.solana.com/address/${input.address}${clusterSuffix}`,
     };
   }
 }

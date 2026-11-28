@@ -1,14 +1,11 @@
 import { z } from "zod";
+import { BaseMcpToolProvider } from "./base-provider";
 import { assertSafePublicUrl, validatePublicHttpUrlSync, type DnsLookupFn } from "./ssrf";
 import {
-  DEFAULT_PROVIDER_TIMEOUT_MS,
   ProviderError,
   fetchWithTimeout,
-  resolveTimeoutMs,
   type FetchLike,
-  type McpToolProvider,
   type ToolExecutionContext,
-  type ToolExecutionResult,
 } from "./types";
 
 export const FirecrawlInputSchema = z.object({
@@ -26,8 +23,8 @@ export const FirecrawlInputSchema = z.object({
         });
       }
     }),
-  formats: z.array(z.enum(["markdown", "html", "links"])).min(1).max(3).default(["markdown"]),
-  onlyMainContent: z.boolean().default(true),
+  formats: z.array(z.enum(["markdown", "html", "links"])).min(1).max(3).optional(),
+  onlyMainContent: z.boolean().optional(),
 });
 
 export type FirecrawlInput = z.infer<typeof FirecrawlInputSchema>;
@@ -53,10 +50,13 @@ export interface FirecrawlProviderOptions {
 
 const DEFAULT_FIRECRAWL_BASE_URL = "https://api.firecrawl.dev/v1";
 const DEFAULT_CACHE_TTL_SECONDS = 300;
+const DEFAULT_FORMATS: Array<"markdown" | "html" | "links"> = ["markdown"];
 
-export class FirecrawlProvider implements McpToolProvider<FirecrawlInput, FirecrawlOutput> {
+export class FirecrawlProvider extends BaseMcpToolProvider<FirecrawlInput, FirecrawlOutput> {
   readonly slug = "firecrawl_scrape" as const;
   readonly name = "Firecrawl Web Scrape";
+  readonly priceLamports = 2_000_000;
+  readonly retailMonthlyUsd = 19;
   readonly inputSchema = FirecrawlInputSchema;
 
   private readonly apiKey?: string;
@@ -66,6 +66,7 @@ export class FirecrawlProvider implements McpToolProvider<FirecrawlInput, Firecr
   private readonly dnsLookup?: DnsLookupFn;
 
   constructor(options: FirecrawlProviderOptions = {}) {
+    super();
     this.apiKey = options.apiKey ?? process.env.FIRECRAWL_API_KEY;
     this.apiBaseUrl = (options.apiBaseUrl ?? DEFAULT_FIRECRAWL_BASE_URL).replace(/\/+$/, "");
     this.cacheTtlSeconds = options.cacheTtlSeconds ?? DEFAULT_CACHE_TTL_SECONDS;
@@ -73,34 +74,40 @@ export class FirecrawlProvider implements McpToolProvider<FirecrawlInput, Firecr
     this.dnsLookup = options.dnsLookup;
   }
 
-  async execute(
-    rawInput: unknown,
-    context: ToolExecutionContext = {}
-  ): Promise<ToolExecutionResult<FirecrawlOutput>> {
-    const startMs = Date.now();
-    const parsed = this.inputSchema.safeParse(rawInput);
-    if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0]?.message ?? "Invalid Firecrawl input";
-      const code = firstIssue.startsWith("Blocked") ? "SSRF_BLOCKED" : "VALIDATION_ERROR";
-      throw new ProviderError(code, firstIssue, 400);
+  protected override mapValidationError(firstIssueMessage: string): ProviderError {
+    const code = firstIssueMessage.startsWith("Blocked") ? "SSRF_BLOCKED" : "VALIDATION_ERROR";
+    return new ProviderError(code, firstIssueMessage, 400);
+  }
+
+  protected override summarizeInput(input: FirecrawlInput): string {
+    try {
+      const parsed = new URL(input.url.trim());
+      return `${parsed.host}${parsed.pathname}`.slice(0, 120);
+    } catch {
+      return input.url.slice(0, 120);
     }
+  }
 
-    const input = parsed.data;
-    const safeUrl = await assertSafePublicUrl(input.url, this.dnsLookup);
-    const cacheKey = `firecrawl:${safeUrl.toString()}:${input.formats.join(",")}:${input.onlyMainContent}`;
+  protected override async beforeExecute(input: FirecrawlInput): Promise<void> {
+    await assertSafePublicUrl(input.url, this.dnsLookup);
+  }
 
-    if (context.cache) {
-      const cached = await context.cache.get<FirecrawlOutput>(cacheKey);
-      if (cached) {
-        return {
-          slug: this.slug,
-          output: cached,
-          cached: true,
-          latencyMs: Date.now() - startMs,
-        };
-      }
-    }
+  protected override getCacheKey(input: FirecrawlInput): string {
+    const normalizedUrl = new URL(input.url.trim()).toString();
+    const formats = input.formats ?? DEFAULT_FORMATS;
+    const onlyMain = input.onlyMainContent ?? true;
+    return `firecrawl:${normalizedUrl}:${formats.join(",")}:${onlyMain}`;
+  }
 
+  protected override getCacheTtlSeconds(): number {
+    return this.cacheTtlSeconds;
+  }
+
+  protected override async executeCore(
+    input: FirecrawlInput,
+    _context: ToolExecutionContext,
+    timeoutMs: number
+  ): Promise<FirecrawlOutput> {
     const apiKey = (this.apiKey ?? process.env.FIRECRAWL_API_KEY)?.trim();
     if (!apiKey) {
       throw new ProviderError(
@@ -110,7 +117,10 @@ export class FirecrawlProvider implements McpToolProvider<FirecrawlInput, Firecr
       );
     }
 
-    const timeoutMs = resolveTimeoutMs(context.timeoutMs, DEFAULT_PROVIDER_TIMEOUT_MS);
+    const safeUrl = new URL(input.url.trim()).toString();
+    const formats = input.formats ?? DEFAULT_FORMATS;
+    const onlyMainContent = input.onlyMainContent ?? true;
+
     const response = await fetchWithTimeout(
       this.fetchImpl,
       `${this.apiBaseUrl}/scrape`,
@@ -121,9 +131,9 @@ export class FirecrawlProvider implements McpToolProvider<FirecrawlInput, Firecr
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          url: safeUrl.toString(),
-          formats: input.formats,
-          onlyMainContent: input.onlyMainContent,
+          url: safeUrl,
+          formats,
+          onlyMainContent,
         }),
       },
       timeoutMs,
@@ -163,28 +173,16 @@ export class FirecrawlProvider implements McpToolProvider<FirecrawlInput, Firecr
     const title = typeof metadata.title === "string" ? metadata.title : null;
     const description = typeof metadata.description === "string" ? metadata.description : null;
     const summarySource = description || markdown.replace(/\s+/g, " ").trim();
-    const summary = summarySource.slice(0, 280);
 
-    const output: FirecrawlOutput = {
-      url: safeUrl.toString(),
+    return {
+      url: safeUrl,
       title,
       description,
       markdown,
       ...(payload.data.html ? { html: payload.data.html } : {}),
       ...(Array.isArray(payload.data.links) ? { links: payload.data.links } : {}),
-      summary,
+      summary: summarySource.slice(0, 280),
       metadata,
-    };
-
-    if (context.cache && this.cacheTtlSeconds > 0) {
-      await context.cache.set(cacheKey, output, this.cacheTtlSeconds);
-    }
-
-    return {
-      slug: this.slug,
-      output,
-      cached: false,
-      latencyMs: Date.now() - startMs,
     };
   }
 }

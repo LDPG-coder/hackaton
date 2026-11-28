@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 /**
  * Curated v1 MCP tool slugs registered in `ToolRegistry` on Solana Devnet.
- * Keep aligned with `packages/shared` once #1 lands on `main`.
+ * Aligned 1:1 with `@venpay/shared` (`CuratedToolSlug`).
  */
 export type McpToolSlug = "firecrawl_scrape" | "elevenlabs_tts" | "solana_audit";
 
@@ -45,27 +45,37 @@ export interface ToolCacheStore {
   set<T = unknown>(key: string, value: T, ttlSeconds: number): Promise<void>;
 }
 
+/**
+ * Bounded LRU + TTL cache for deterministic server-side tests and local fallback.
+ */
 export class InMemoryToolCache implements ToolCacheStore {
   private readonly store = new Map<string, ToolCacheEntry>();
   private readonly maxEntries: number;
+  private readonly nowFn: () => number;
 
-  constructor(maxEntries = 200) {
+  constructor(maxEntries = 200, nowFn: () => number = Date.now) {
     this.maxEntries = maxEntries;
+    this.nowFn = nowFn;
   }
 
   async get<T = unknown>(key: string): Promise<T | null> {
     const entry = this.store.get(key);
     if (!entry) return null;
-    if (Date.now() > entry.expiresAt) {
+    if (this.nowFn() > entry.expiresAt) {
       this.store.delete(key);
       return null;
     }
+    // Refresh insertion order for true LRU eviction
+    this.store.delete(key);
+    this.store.set(key, entry);
     return entry.value as T;
   }
 
   async set<T = unknown>(key: string, value: T, ttlSeconds: number): Promise<void> {
     if (ttlSeconds <= 0) return;
-    if (this.store.size >= this.maxEntries && !this.store.has(key)) {
+    if (this.store.has(key)) {
+      this.store.delete(key);
+    } else if (this.store.size >= this.maxEntries) {
       const oldestKey = this.store.keys().next().value;
       if (oldestKey !== undefined) {
         this.store.delete(oldestKey);
@@ -73,7 +83,7 @@ export class InMemoryToolCache implements ToolCacheStore {
     }
     this.store.set(key, {
       value,
-      expiresAt: Date.now() + ttlSeconds * 1000,
+      expiresAt: this.nowFn() + ttlSeconds * 1000,
     });
   }
 }
@@ -91,17 +101,21 @@ export interface ToolExecutionResult<TOutput = unknown> {
   output: TOutput;
   cached: boolean;
   latencyMs: number;
+  inputSummary: string;
 }
 
 export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
 /**
  * Strategy interface implemented by all curated Ven&Pay MCP providers.
+ * Structurally compatible with `@venpay/shared` `McpToolProvider`.
  */
 export interface McpToolProvider<TInput = unknown, TOutput = unknown> {
   readonly slug: McpToolSlug;
   readonly name: string;
-  readonly inputSchema: z.ZodType<TInput, z.ZodTypeDef, unknown>;
+  readonly priceLamports: number;
+  readonly retailMonthlyUsd: number;
+  readonly inputSchema: z.ZodType<TInput>;
   execute(input: unknown, context?: ToolExecutionContext): Promise<ToolExecutionResult<TOutput>>;
 }
 

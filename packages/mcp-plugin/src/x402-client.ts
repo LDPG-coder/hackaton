@@ -341,6 +341,7 @@ export class VenPayX402Client {
       nonce: challenge.nonce,
       vaultOwner: this.config.vaultOwner,
       mode: "vault_settle",
+      harness: this.config.harness,
     });
 
     const retryRes = await this.postWithTimeout(endpoint, bodyText, {
