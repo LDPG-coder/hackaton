@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildHarnessSnippets, resolveQuickstartGatewayUrl } from "./HarnessQuickstartTabs";
+import {
+  buildHarnessSetupPrompt,
+  buildHarnessSnippets,
+  resolveQuickstartGatewayUrl,
+} from "./HarnessQuickstartTabs";
 
 test("resolveQuickstartGatewayUrl prefers NEXT_PUBLIC_APP_URL and trims trailing slashes", () => {
   assert.equal(
@@ -55,4 +59,27 @@ test("buildHarnessSnippets injects resolved production URL into Antigravity and 
 
   const ocParsed = JSON.parse(opencode.code);
   assert.equal(ocParsed.mcp["venpay-wallet"].environment.VENPAY_GATEWAY_URL, "{env:VENPAY_GATEWAY_URL}");
+});
+
+test("buildHarnessSetupPrompt includes demo scope, 5 MCP tools, smoke tests, and resolved URL per harness", () => {
+  const productionUrl = "https://hackaton-mu-gules.vercel.app/";
+  const snippets = buildHarnessSnippets(productionUrl);
+
+  for (const snippet of snippets) {
+    const prompt = buildHarnessSetupPrompt(snippet.id, productionUrl);
+    assert.equal(snippet.setupPrompt, prompt);
+    assert.ok(prompt.includes("https://hackaton-mu-gules.vercel.app"), `Expected Vercel URL in ${snippet.id}`);
+    assert.ok(!prompt.includes("127.0.0.1"), `Unexpected localhost leak in ${snippet.id}`);
+    assert.ok(prompt.includes("HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9"));
+    assert.ok(prompt.includes("venpay_vault_status"));
+    assert.ok(prompt.includes("venpay_discover_tools"));
+    assert.ok(prompt.includes("venpay_solana_audit"));
+    assert.ok(prompt.includes("venpay_firecrawl_scrape"));
+    assert.ok(prompt.includes("venpay_elevenlabs_tts"));
+    assert.ok(prompt.includes("Coming Soon"));
+  }
+
+  assert.ok(buildHarnessSetupPrompt("antigravity", productionUrl).includes("mcp_config.json"));
+  assert.ok(buildHarnessSetupPrompt("opencode", productionUrl).includes("opencode.json"));
+  assert.ok(buildHarnessSetupPrompt("claude-cursor", productionUrl).includes(".mcp.json"));
 });

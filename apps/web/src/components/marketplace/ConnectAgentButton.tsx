@@ -25,7 +25,7 @@ export function ConnectAgentButton() {
         onClose={() => setOpen(false)}
         titleId="connect-agent-title"
         title="Connect Your Agent"
-        subtitle="Scoped stdio MCP plugin · private key stays local"
+        subtitle="Copy the Agent Setup Prompt or JSON config · scoped Devnet key stays local"
       >
         <HarnessQuickstartTabs />
       </ModalDialog>
