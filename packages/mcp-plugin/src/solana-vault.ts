@@ -271,8 +271,11 @@ export function formatSolanaTxExplorerUrl(signature: string): string {
 export class SolanaVaultClient implements VaultSettler {
   private readonly connection: Connection;
 
-  constructor(rpcUrl: string) {
-    this.connection = new Connection(rpcUrl, "confirmed");
+  constructor(rpcUrlOrConnection: string | Connection) {
+    this.connection =
+      typeof rpcUrlOrConnection === "string"
+        ? new Connection(rpcUrlOrConnection, "confirmed")
+        : rpcUrlOrConnection;
   }
 
   async getToolOnChain(programIdStr: string, slug: string): Promise<ToolRegistryAccount | null> {

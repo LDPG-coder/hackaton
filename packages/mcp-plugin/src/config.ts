@@ -7,7 +7,7 @@ const DEFAULT_GATEWAY_URL = "http://127.0.0.1:3000";
 const DEFAULT_SOLANA_RPC_URL = "https://api.devnet.solana.com";
 const DEFAULT_MAX_PER_CALL_LAMPORTS = 10_000_000; // 0.01 SOL
 
-export const HarnessSchema = z.enum(["antigravity", "opencode", "sandbox", "other"]);
+export const HarnessSchema = z.enum(["antigravity", "opencode", "cursor", "claude", "sandbox", "other"]);
 export type HarnessType = z.infer<typeof HarnessSchema>;
 
 const EnvConfigSchema = z.object({

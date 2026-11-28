@@ -1,6 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
-  <rect x="12" y="12" width="104" height="104" rx="24" fill="#181818" stroke="#00AF71" stroke-width="4" />
-  <path d="M36 42L56 88L68 62" stroke="#00AF71" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M68 42H84C91.732 42 98 48.268 98 56C98 63.732 91.732 70 84 70H68V88" stroke="#9945FF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="90" cy="84" r="6" fill="#00AF71" />
+  <defs>
+    <linearGradient id="venpay-ring" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00AF71" />
+      <stop offset="50%" stop-color="#14F195" />
+      <stop offset="100%" stop-color="#9945FF" />
+    </linearGradient>
+    <linearGradient id="venpay-bg" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14191F" />
+      <stop offset="100%" stop-color="#090B0E" />
+    </linearGradient>
+    <linearGradient id="venpay-accent" x1="34" y1="36" x2="94" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00AF71" />
+      <stop offset="100%" stop-color="#14F195" />
+    </linearGradient>
+    <linearGradient id="venpay-violet" x1="66" y1="34" x2="98" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B06BFF" />
+      <stop offset="100%" stop-color="#7B3FE4" />
+    </linearGradient>
+  </defs>
+  <!-- Safe-margin obsidian squircle frame -->
+  <rect x="12" y="12" width="104" height="104" rx="26" fill="url(#venpay-bg)" stroke="url(#venpay-ring)" stroke-width="3.5" />
+  <rect x="19" y="19" width="90" height="90" rx="20" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1" />
+  <!-- Shield / Vault base facet -->
+  <path
+    d="M34 40L52.5 88H61L71.5 62.5L63.5 62.5L56.8 79.2L44.2 40H34Z"
+    fill="url(#venpay-accent)"
+  />
+  <!-- Stylized P / Pay rail + x402 lightning node -->
+  <path
+    d="M66 40H82.5C91.613 40 98 46.2 98 55C98 63.8 91.613 70 82.5 70H74.5V88H66V40ZM74.5 48.2V61.8H81.8C86.4 61.8 89.2 59.1 89.2 55C89.2 50.9 86.4 48.2 81.8 48.2H74.5Z"
+    fill="url(#venpay-violet)"
+  />
+  <!-- Active settlement indicator dot -->
+  <circle cx="91" cy="83" r="6" fill="#00AF71" stroke="#090B0E" stroke-width="2" />
 </svg>
