@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --target-size: 44px;
+}
+
+html {
+  background-color: #181818;
+  color: #f5f5f5;
+  scroll-padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+body {
+  background-color: #181818;
+  color: #f5f5f5;
+  overflow-wrap: break-word;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+:where(a, code) {
+  overflow-wrap: anywhere;
+}
+
+:where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), [role="button"], a.touch-target) {
+  min-block-size: var(--target-size);
+  min-inline-size: var(--target-size);
+}
