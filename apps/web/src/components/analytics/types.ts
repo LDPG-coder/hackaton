@@ -1,6 +1,12 @@
 import { COMBINED_RETAIL_MONTHLY_USD, VERIFIED_TOOLS_CATALOG } from "../marketplace/catalog";
 
-export type AnalyticsHarness = "antigravity" | "opencode" | "sandbox" | "other";
+export type AnalyticsHarness =
+  | "antigravity"
+  | "opencode"
+  | "cursor"
+  | "claude"
+  | "sandbox"
+  | "other";
 
 export interface CallReceiptRecord {
   id: string;
@@ -12,9 +18,11 @@ export interface CallReceiptRecord {
   estimatedUsd: number;
   retailMonthlyUsd: number;
   txSignature: string;
-  status: string;
+  status: "success" | "provider_error" | string;
   latencyMs: number;
   cached: boolean;
+  inputSummary: string | null;
+  explorerUrl: string;
 }
 
 export interface CocoTopUpRecord {
@@ -25,8 +33,10 @@ export interface CocoTopUpRecord {
   paymentMethod: "polygon_usdc" | "pago_movil_bs" | string;
   amountUsd: number;
   cocoTxHash: string;
+  devnetCreditLamports: number;
   devnetCreditTx: string | null;
-  status: string;
+  solanaExplorerUrl: string | null;
+  status: "pending" | "credited" | "failed" | string;
 }
 
 export interface ToolDistributionItem {
@@ -77,7 +87,14 @@ function str(value: unknown, fallback = ""): string {
 }
 
 function normalizeHarness(raw: unknown): AnalyticsHarness {
-  if (raw === "antigravity" || raw === "opencode" || raw === "sandbox" || raw === "other") {
+  if (
+    raw === "antigravity" ||
+    raw === "opencode" ||
+    raw === "cursor" ||
+    raw === "claude" ||
+    raw === "sandbox" ||
+    raw === "other"
+  ) {
     return raw;
   }
   return "other";
@@ -85,6 +102,10 @@ function normalizeHarness(raw: unknown): AnalyticsHarness {
 
 function normalizeReceipt(raw: Record<string, unknown>, index: number): CallReceiptRecord {
   const toolSlug = str(raw.toolSlug ?? raw.tool_slug, "unknown");
+  const txSignature = str(raw.txSignature ?? raw.tx_signature);
+  const explicitExplorer = str(raw.explorerUrl ?? raw.explorer_url);
+  const inputSummaryRaw = raw.inputSummary ?? raw.input_summary;
+
   return {
     id: str(raw.id, `receipt-${index}`),
     createdAt: str(raw.createdAt ?? raw.created_at, new Date().toISOString()),
@@ -97,15 +118,22 @@ function normalizeReceipt(raw: Record<string, unknown>, index: number): CallRece
       raw.retailMonthlyUsd ?? raw.retail_monthly_usd,
       RETAIL_PRICE_BY_SLUG[toolSlug] ?? 49
     ),
-    txSignature: str(raw.txSignature ?? raw.tx_signature),
-    status: str(raw.status, "settled"),
+    txSignature,
+    status: str(raw.status, "success"),
     latencyMs: num(raw.latencyMs ?? raw.latency_ms),
     cached: Boolean(raw.cached),
+    inputSummary: typeof inputSummaryRaw === "string" && inputSummaryRaw.trim() ? inputSummaryRaw : null,
+    explorerUrl:
+      explicitExplorer ||
+      (txSignature ? `https://explorer.solana.com/tx/${txSignature}?cluster=devnet` : ""),
   };
 }
 
 function normalizeTopUp(raw: Record<string, unknown>, index: number): CocoTopUpRecord {
   const devnetRaw = raw.devnetCreditTx ?? raw.devnet_credit_tx;
+  const devnetCreditTx = typeof devnetRaw === "string" && devnetRaw.length > 0 ? devnetRaw : null;
+  const explicitExplorer = raw.solanaExplorerUrl ?? raw.solana_explorer_url;
+
   return {
     id: str(raw.id, `topup-${index}`),
     createdAt: str(raw.createdAt ?? raw.created_at, new Date().toISOString()),
@@ -114,13 +142,21 @@ function normalizeTopUp(raw: Record<string, unknown>, index: number): CocoTopUpR
     paymentMethod: str(raw.paymentMethod ?? raw.payment_method, "polygon_usdc"),
     amountUsd: num(raw.amountUsd ?? raw.amount_usd),
     cocoTxHash: str(raw.cocoTxHash ?? raw.coco_tx_hash),
-    devnetCreditTx: typeof devnetRaw === "string" && devnetRaw.length > 0 ? devnetRaw : null,
+    devnetCreditLamports: num(raw.devnetCreditLamports ?? raw.devnet_credit_lamports),
+    devnetCreditTx,
+    solanaExplorerUrl:
+      typeof explicitExplorer === "string" && explicitExplorer.length > 0
+        ? explicitExplorer
+        : devnetCreditTx
+          ? `https://explorer.solana.com/tx/${devnetCreditTx}?cluster=devnet`
+          : null,
     status: str(raw.status, "credited"),
   };
 }
 
 /**
- * Normalizes /api/analytics JSON payloads whether returned in camelCase or Supabase snake_case.
+ * Normalizes /api/analytics JSON payloads whether returned in @venpay/shared camelCase
+ * or Supabase snake_case DTO format.
  */
 export function normalizeAnalyticsPayload(payload: unknown): NormalizedAnalyticsData {
   const root = (payload && typeof payload === "object" ? payload : {}) as Record<string, unknown>;
