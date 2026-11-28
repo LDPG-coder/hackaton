@@ -1,4 +1,5 @@
 export type CocoPaymentMethod = "polygon_usdc" | "pago_movil_bs";
+export type CocoTopUpStatus = "pending" | "credited" | "failed";
 
 export interface TopUpReceiptPayload {
   cocoWalletAddress: string;
@@ -13,11 +14,11 @@ export interface TopUpReceiptPayload {
 
 export interface TopUpReceiptResponse {
   id: string;
-  status: string;
+  status: CocoTopUpStatus | string;
   cocoTxHash: string;
+  devnetCreditLamports: number;
   devnetCreditTx: string | null;
-  creditedLamports?: number;
-  solanaExplorerUrl?: string | null;
+  solanaExplorerUrl: string | null;
 }
 
 export interface TopUpReceiptResult {
@@ -66,8 +67,16 @@ export async function submitTopUpReceipt(
       };
     }
 
-    const data = (await response.json()) as Partial<TopUpReceiptResponse>;
+    const data = (await response.json()) as Partial<TopUpReceiptResponse> & {
+      creditedLamports?: number;
+    };
     const devnetCreditTx = data.devnetCreditTx ?? null;
+    const devnetCreditLamports =
+      typeof data.devnetCreditLamports === "number"
+        ? data.devnetCreditLamports
+        : typeof data.creditedLamports === "number"
+          ? data.creditedLamports
+          : 0;
 
     return {
       synced: true,
@@ -75,8 +84,8 @@ export async function submitTopUpReceipt(
         id: data.id ?? payload.cocoTxHash,
         status: data.status ?? "credited",
         cocoTxHash: data.cocoTxHash ?? payload.cocoTxHash,
+        devnetCreditLamports,
         devnetCreditTx,
-        creditedLamports: data.creditedLamports,
         solanaExplorerUrl:
           data.solanaExplorerUrl ??
           (devnetCreditTx ? buildSolanaExplorerTxUrl(devnetCreditTx) : null),
