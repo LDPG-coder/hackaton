@@ -381,6 +381,116 @@ test("DevnetBurnerAdapter settles x402 challenge with SystemProgram.transfer + M
   assert.notEqual(addr1, addr2);
 });
 
+test("DevnetBurnerAdapter preserves rail='solana_vault' when useVaultIfInitialized settles via active funded AgentVault PDA", async () => {
+  const storage = createMemoryStorage();
+  const programId = new PublicKey(DEFAULT_VENPAY_PROGRAM_ID);
+  const admin = Keypair.generate().publicKey;
+  const treasury = Keypair.generate().publicKey;
+  const provider = Keypair.generate().publicKey;
+
+  const burnerPreview = new DevnetBurnerAdapter({
+    storage,
+    connection: {} as unknown as Connection,
+  });
+  const { address: burnerAddress } = await burnerPreview.connect();
+  const burnerPubkey = new PublicKey(burnerAddress);
+
+  const [configPda] = deriveConfigPda(programId);
+  const [toolPda] = deriveToolPda(programId, "firecrawl_scrape");
+  const [vaultPda] = deriveVaultPda(programId, burnerPubkey);
+
+  const configBytes = concatBytes(
+    ANCHOR_ACCOUNT_DISCRIMINATORS.ProtocolConfig,
+    admin.toBytes(),
+    treasury.toBytes(),
+    Uint8Array.of(0xf4, 0x01),
+    writeU64LE(10),
+    writeU64LE(20_000_000),
+    Uint8Array.of(254)
+  );
+  const toolBytes = concatBytes(
+    ANCHOR_ACCOUNT_DISCRIMINATORS.ToolRegistry,
+    encodeBorshString("firecrawl_scrape"),
+    provider.toBytes(),
+    writeU64LE(2_000_000),
+    new Uint8Array(32),
+    Uint8Array.of(1),
+    Uint8Array.of(1),
+    writeU64LE(5),
+    Uint8Array.of(253)
+  );
+  const vaultBytes = concatBytes(
+    ANCHOR_ACCOUNT_DISCRIMINATORS.AgentVault,
+    burnerPubkey.toBytes(),
+    burnerPubkey.toBytes(),
+    writeU64LE(40_000_000),
+    writeU64LE(10_000_000),
+    writeU64LE(0),
+    writeU64LE(0),
+    Uint8Array.of(1),
+    Uint8Array.of(252)
+  );
+
+  let capturedRawTx: Uint8Array | null = null;
+  const mockConnection = {
+    getBalance: async () => 5_000_000,
+    getAccountInfo: async (pubkey: PublicKey) => {
+      if (pubkey.equals(vaultPda)) {
+        return { data: Buffer.from(vaultBytes) };
+      }
+      return null;
+    },
+    getMultipleAccountsInfo: async (pubkeys: PublicKey[]) =>
+      pubkeys.map((pk) => {
+        if (pk.equals(configPda)) return { data: Buffer.from(configBytes) };
+        if (pk.equals(toolPda)) return { data: Buffer.from(toolBytes) };
+        if (pk.equals(vaultPda)) return { data: Buffer.from(vaultBytes) };
+        return null;
+      }),
+    getLatestBlockhash: async () => ({
+      blockhash: Keypair.generate().publicKey.toBase58(),
+      lastValidBlockHeight: 45678,
+    }),
+    sendRawTransaction: async (raw: Uint8Array) => {
+      capturedRawTx = Uint8Array.from(raw);
+      return "5VaultSettleSig111111111111111111111111111111111111111";
+    },
+    confirmTransaction: async () => ({ value: { err: null } }),
+  } as unknown as Connection;
+
+  const burner = new DevnetBurnerAdapter({
+    storage,
+    connection: mockConnection,
+  });
+
+  const challenge: X402Challenge = {
+    protocol: "x402-solana-venpay-v1",
+    network: "solana-devnet",
+    programId: DEFAULT_VENPAY_PROGRAM_ID,
+    toolSlug: "firecrawl_scrape",
+    amountLamports: 2_000_000,
+    estimatedUsd: 0.004,
+    retailMonthlyUsd: 19,
+    nonce: "vp_vault_mode_01",
+    expiresAt: new Date(Date.now() + 300_000).toISOString(),
+    providerAddress: provider.toBase58(),
+  };
+
+  const result = await burner.settlePayment(challenge, { useVaultIfInitialized: true });
+  assert.equal(result.rail, "solana_vault");
+  assert.equal(result.payerAddress, burnerAddress);
+  assert.equal(result.amountLamports, 2_000_000);
+  assert.ok(capturedRawTx !== null);
+
+  const parsedTx = Transaction.from(capturedRawTx!);
+  assert.equal(parsedTx.instructions.length, 1);
+  assert.equal(parsedTx.instructions[0]!.programId.toBase58(), DEFAULT_VENPAY_PROGRAM_ID);
+  assert.deepEqual(
+    Uint8Array.from(parsedTx.instructions[0]!.data.subarray(0, 8)),
+    ANCHOR_IX_DISCRIMINATORS.settle_call
+  );
+});
+
 test("DevnetBurnerAdapter throws SandboxFundingError(AIRDROP_RATE_LIMITED) on 429", async () => {
   const storage = createMemoryStorage();
   const mockConnection = {

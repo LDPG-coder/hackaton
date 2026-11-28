@@ -306,11 +306,7 @@ export class DevnetBurnerAdapter implements PaymentRailAdapter {
         snapshot.vault.maxPerCall >= challenge.amountLamports
       ) {
         await this.fundIfNeeded(25_000);
-        const settled = await vaultAdapter.settlePayment(challenge);
-        return {
-          ...settled,
-          rail: this.railId,
-        };
+        return vaultAdapter.settlePayment(challenge);
       }
     }
 

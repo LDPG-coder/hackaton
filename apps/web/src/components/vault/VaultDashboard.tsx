@@ -3,7 +3,7 @@
 import { Keypair, PublicKey, Transaction } from "@solana/web3.js";
 import { LAMPORTS_PER_SOL } from "@venpay/shared";
 import * as React from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircleIcon,
   CopyIcon,
@@ -132,6 +132,10 @@ export function VaultDashboard() {
 
   // Scoped delegate generator
   const [generatedDelegate, setGeneratedDelegate] = useState<GeneratedDelegateState | null>(null);
+  const explicitDelegateContextRef = useRef<{
+    walletMode: OwnerWalletMode;
+    ownerAddress: string;
+  } | null>(null);
   const [copiedMsg, setCopiedMsg] = useState("");
 
   // Harness config tabs
@@ -221,6 +225,20 @@ export function VaultDashboard() {
       setLoadingVault(false);
     }
   }, [activeOwnerAddress, rpcUrl, programId]);
+
+  useEffect(() => {
+    const explicit = explicitDelegateContextRef.current;
+    if (
+      explicit &&
+      explicit.ownerAddress !== "" &&
+      explicit.walletMode === walletMode &&
+      explicit.ownerAddress === activeOwnerAddress
+    ) {
+      return;
+    }
+    explicitDelegateContextRef.current = null;
+    setDelegateInput("");
+  }, [walletMode, activeOwnerAddress]);
 
   useEffect(() => {
     void refreshVaultState();
@@ -369,6 +387,9 @@ export function VaultDashboard() {
     const secretKeyJson = JSON.stringify(Array.from(kp.secretKey));
     const filename = `venpay-delegate-${pub.slice(0, 6)}.json`;
     setGeneratedDelegate({ publicKey: pub, secretKeyJson, filename });
+    explicitDelegateContextRef.current = activeOwnerAddress
+      ? { walletMode, ownerAddress: activeOwnerAddress }
+      : null;
     setDelegateInput(pub);
   };
 
@@ -509,6 +530,21 @@ export function VaultDashboard() {
         : claudeCursorSnippet;
 
   const vault = vaultSnapshot?.vault ?? null;
+
+  const handlePolicyFormSubmit = (e: React.FormEvent) => {
+    if (vault) {
+      e.preventDefault();
+      if (!txBusy) {
+        handleUpdatePolicy(vault.active);
+      }
+      return;
+    }
+    if (txBusy || !activeOwnerAddress) {
+      e.preventDefault();
+      return;
+    }
+    handleCreateVault(e);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -867,7 +903,7 @@ export function VaultDashboard() {
 
           <CardContent className="flex flex-col gap-5">
             {/* Create or Update Policy */}
-            <form onSubmit={handleCreateVault} className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-950 p-4">
+            <form onSubmit={handlePolicyFormSubmit} className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-950 p-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="sm:col-span-2">
                   <label htmlFor="vault-delegate" className="text-xs font-semibold text-zinc-300">
@@ -905,9 +941,8 @@ export function VaultDashboard() {
                   ) : (
                     <>
                       <Button
-                        type="button"
+                        type="submit"
                         disabled={txBusy}
-                        onClick={() => handleUpdatePolicy(vault.active)}
                         className="flex-1"
                       >
                         Update Policy
@@ -938,7 +973,7 @@ export function VaultDashboard() {
                 <input
                   id="deposit-sol"
                   type="number"
-                  step="0.001"
+                  step="0.0001"
                   min="0.0001"
                   required
                   value={depositSol}
@@ -964,7 +999,7 @@ export function VaultDashboard() {
                 <input
                   id="withdraw-sol"
                   type="number"
-                  step="0.001"
+                  step="0.0001"
                   min="0.0001"
                   required
                   value={withdrawSol}
@@ -1029,7 +1064,12 @@ export function VaultDashboard() {
                     type="button"
                     variant="secondary"
                     size="sm"
-                    onClick={() => setDelegateInput(generatedDelegate.publicKey)}
+                    onClick={() => {
+                      explicitDelegateContextRef.current = activeOwnerAddress
+                        ? { walletMode, ownerAddress: activeOwnerAddress }
+                        : null;
+                      setDelegateInput(generatedDelegate.publicKey);
+                    }}
                   >
                     Use as Vault Delegate
                   </Button>
