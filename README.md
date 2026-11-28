@@ -25,8 +25,9 @@ Built for the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** · Hub: **Build 
 > **Transparency Note (Hackathon Rule & v1 Boundaries):**  
 > 100% of Ven&Pay (Rust/Anchor Solana program, Next.js `x402` gateway, universal `stdio` MCP proxy, Marketplace/Sandbox/Vault/Analytics UI, and Coco Wallet Mini App) is built from scratch during the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** using standard open-source SDKs and provider APIs (`@solana/web3.js`, `@modelcontextprotocol/sdk`, `@supabase/supabase-js`, `@pollar/react`, `@cocowallet/miniapp-sdk`, Firecrawl, ElevenLabs).  
 > **v1 Hackathon Boundaries:**
+> - **Hackathon Demo Billing & Paid SaaS Subscriptions (No Silent Mocks):** `v1` settles `x402` calls on **Solana Devnet** so anyone can test real `HTTP 402` negotiation, `AgentVault` spend caps, and `settle_call` receipts without financial risk. Because Devnet tokens carry zero fiat value, the gateway does **not** make unbilled calls against third-party paid SaaS plans (`Figma`, `Framer`, `Recraft`, `Spline`, `Linear`, `GitHub Pro` showcase connectors remain non-executable `Coming Soon`), and only runs real **Firecrawl** / **ElevenLabs** calls when server-side hackathon API keys are configured (cleanly returning `HTTP 503 CONFIG_MISSING` otherwise). See [docs/USER_FLOW.md](./docs/USER_FLOW.md) for the full 3-tier execution and economic rationale.
 > - **Open Community MCP Publishing ("Coming Soon"):** Intentionally gated in v1 until automated security sandboxing, schema verification, and stake-slashing audits are complete, ensuring only curated verified tools (`firecrawl_scrape`, `elevenlabs_tts`, `solana_audit`) are exposed.
-> - **Coco Polygon-to-Solana Devnet Credit Bridge:** In v1, `apps/coco-miniapp` uses `@cocowallet/miniapp-sdk` to record Polygon USDC and Pago Móvil (Bs) top-up intents in Supabase (`coco_topups`) and bridge Devnet credits to your `AgentVault` via the signed webhook endpoint; Mainnet SPL USDC auto-routing is scheduled for Phase 2.
+> - **Coco Polygon-to-Solana Devnet Credit Bridge:** In v1, `apps/coco-miniapp` uses `@cocowallet/miniapp-sdk` to quote live BCV USD/VES rates (`/api/ves-rate`), record Polygon USDC and Pago Móvil (Bs) top-up intents in Supabase (`coco_topups`), and bridge bounded Devnet demo credits (up to `0.1 SOL` per top-up) to your `AgentVault` via `/api/coco/topup`; Mainnet SPL USDC auto-routing is scheduled for Phase 2.
 
 ---
 
@@ -39,6 +40,32 @@ Built for the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** · Hub: **Build 
    - **Universal Harness Plugin (`packages/mcp-plugin`):** One lightweight `stdio` MCP bridge for **Antigravity**, **OpenCode**, **Cursor**, and **Claude Code** that transparently negotiates `HTTP 402 Payment Required` (`x402`), settles micropayments on Solana Devnet, and returns real tool results with **zero SaaS API keys required from the end user**.
    - **Curated Real Tools Live Today:** Powered by real APIs (**Firecrawl** web extraction, **ElevenLabs** voice synthesis, and **Solana On-Chain Audit**).
    - **Local Venezuelan Rails:** Onboarding & wallet management via **Pollar**, plus a companion **Coco Wallet Mini App** (`@cocowallet/miniapp-sdk`) to top up credits in **USDC / Pago Móvil (Bs)** and receive push spend alerts.
+
+---
+
+## End-to-End User Flow
+
+From needing a one-off paid tool call to settling over `x402` on Solana Devnet and reclaiming unused balance — full walkthrough and billing boundaries in [docs/USER_FLOW.md](./docs/USER_FLOW.md):
+
+```mermaid
+flowchart TD
+    S1["1. Triggering Problem - Need 1 to 10 tool calls without paying monthly SaaS plans"]
+    S2["2. Fund and Identity - Pollar Wallet or Coco Mini App at live BCV VES rate"]
+    S3["3. Scoped AgentVault PDA - Deposit SOL, set max_per_call, authorize delegate"]
+    S4["4. AI Harness or Sandbox - Call MCP tool via local plugin or /sandbox"]
+    S5["5. HTTP 402 and settle_call - Verify Devnet TX, nonce, and unique signature"]
+    T1["Live and Keyed Tiers - solana_audit live; Firecrawl/ElevenLabs keyed (503 if unset)"]
+    T3["Coming Soon Tier - Paid design/SaaS showcase non-executable until Mainnet USDC"]
+    S6["6. Receipt and Withdraw - Log Supabase receipt + withdraw unspent SOL anytime"]
+
+    S1 --> S2 --> S3 --> S4 --> S5 --> T1 --> S6
+    S4 -.->|"Marketplace catalog only"| T3
+```
+
+1. **Need:** A developer wants to test or complete a one-off task without locking into `$15-$49/mo` SaaS subscriptions.
+2. **Top Up & Vault:** Onboard via Pollar or Coco Wallet Mini App (`USDC` / `Pago Móvil Bs` at live BCV rates), fund a non-custodial `AgentVault` PDA, and cap `max_per_call`.
+3. **Call & Settle:** Trigger a tool from Antigravity, OpenCode, Cursor, Claude Code, or `/sandbox`; `packages/mcp-plugin` negotiates `HTTP 402` and signs an atomic `95%/5%` `settle_call` on Solana Devnet.
+4. **Execute Honestly & Reclaim:** Live on-chain RPC runs immediately, Firecrawl/ElevenLabs call real upstream APIs only when server hackathon keys exist (returning `503 CONFIG_MISSING` otherwise), Phase 2 SaaS tools stay gated as `Coming Soon`, and unused SOL remains owner-withdrawable anytime.
 
 ---
 
@@ -74,6 +101,10 @@ hackaton/
 ├── README.md                 # Project overview, deployment addresses, and quickstart
 ├── PROJECT.md                # Full technical spec, design patterns, schemas & stages
 ├── AGENTS.md                 # Fast-cycle engineering rules for Antigravity & OpenCode
+├── docs/
+│   ├── USER_FLOW.md          # End-to-end user flow diagram & hackathon billing boundaries
+│   ├── DEMO_SCRIPT.md        # Timed <= 2:00 demo video execution script
+│   └── DEV3PACK_CHECKLIST.md # 5-step Dev3Pack submission checklist & track mapping
 ├── programs/
 │   └── venpay/               # Rust/Anchor Solana program (ToolRegistry + AgentVault)
 ├── packages/
@@ -184,7 +215,7 @@ pnpm typecheck && pnpm test && pnpm build
 - **Phase 2 (Coming Soon — Post-Hackathon):**
   - **Open Community MCP Publishing ("Publish Your MCP"):** Self-serve provider onboarding gated by automated security sandboxing, schema validation, and stake-slashing audits (intentionally deferred from the 36-hour sprint so only verified, safe tools are exposed in v1).
   - **Mainnet USDC Settlement & Cross-Chain Auto-Bridging:** Production SPL USDC settlement with automatic Polygon/Coco -> Solana liquidity routing.
-  - **Expanded SaaS Catalog:** Figma, Linear, Notion, and GitHub Pro pay-per-call connectors.
+  - **Expanded SaaS Catalog:** Live metered execution for `Figma`, `Framer`, `Recraft`, `Spline`, `Linear`, and `GitHub Pro` connectors funded by Mainnet USDC settlement.
 
 ---
 
