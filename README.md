@@ -9,6 +9,8 @@ Built for the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** · Hub: **Build 
 
 ## Solana Deployment (Devnet)
 
+**Anchor Program ID (`venpay`):** [`HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9`](https://explorer.solana.com/address/HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9?cluster=devnet)
+
 | Artifact | Value |
 |---|---|
 | **Network** | Solana Devnet |
@@ -16,10 +18,15 @@ Built for the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** · Hub: **Build 
 | **Explorer** | https://explorer.solana.com/address/HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9?cluster=devnet |
 | **ProtocolConfig PDA** | `GKTF6v58K9NWcMZyZM8d5bSJHYJFDcRvtm9vwZQN7oTn` (5% fee = 500 bps) |
 | **Verified `settle_call` TX** | https://explorer.solana.com/tx/QCrwRdA7cHQPLBdu6cvvEEZ4p8ZSE611r8rtYUfLxmgWjALScH1QySfwqpYm8na6TaFmE9ytt7z4sNDveyyx8?cluster=devnet |
-| **Live Web App & Sandbox** | `TBD — deploying on Vercel` |
-| **Demo Video (≤ 2 min)** | `TBD` |
+| **Funded Demo `AgentVault` PDA** | [`C1nukVby4YQs4RU5AoqahEw2DrJCRzi8Ah6dX3EbvRCn`](https://explorer.solana.com/address/C1nukVby4YQs4RU5AoqahEw2DrJCRzi8Ah6dX3EbvRCn?cluster=devnet) |
+| **Live Web App (Vercel)** | `TBD — deploying on Vercel` |
+| **Demo Video (≤ 2 min)** | `TBD — recording (<= 1:55 min)` |
 
-> **Transparency Note (Hackathon Rule):** 100% of this project is built from scratch during the Dev3Pack Global Hackathon (Nov 27–29, 2026).
+> **Transparency Note (Hackathon Rule & v1 Boundaries):**  
+> 100% of Ven&Pay (Rust/Anchor Solana program, Next.js `x402` gateway, universal `stdio` MCP proxy, Marketplace/Sandbox/Vault/Analytics UI, and Coco Wallet Mini App) is built from scratch during the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** using standard open-source SDKs and provider APIs (`@solana/web3.js`, `@modelcontextprotocol/sdk`, `@supabase/supabase-js`, `@pollar/react`, `@cocowallet/miniapp-sdk`, Firecrawl, ElevenLabs).  
+> **v1 Hackathon Boundaries:**
+> - **Open Community MCP Publishing ("Coming Soon"):** Intentionally gated in v1 until automated security sandboxing, schema verification, and stake-slashing audits are complete, ensuring only curated verified tools (`firecrawl_scrape`, `elevenlabs_tts`, `solana_audit`) are exposed.
+> - **Coco Polygon-to-Solana Devnet Credit Bridge:** In v1, `apps/coco-miniapp` uses `@cocowallet/miniapp-sdk` to record Polygon USDC and Pago Móvil (Bs) top-up intents in Supabase (`coco_topups`) and bridge Devnet credits to your `AgentVault` via the signed webhook endpoint; Mainnet SPL USDC auto-routing is scheduled for Phase 2.
 
 ---
 
@@ -95,26 +102,79 @@ hackaton/
 
 ---
 
-## Quickstart (Local Development)
+## Quickstart & Setup
 
-> Prerequisites: Node.js 20+ (LTS), `pnpm`, Git (macOS & Windows non-admin compatible; always bind dev servers to `127.0.0.1`).
+> **Prerequisites:** Node.js 20+ (LTS), `pnpm` (`12+`), Git (macOS, Linux & Windows non-admin compatible; always bind local dev servers strictly to `127.0.0.1`).
+
+### 1. Local Web Gateway (`http://127.0.0.1:3000`)
 
 ```bash
-# 1. Clone repository
+# 1. Clone repository & install dependencies
 git clone https://github.com/LDPG-coder/hackaton.git
 cd hackaton
+pnpm install && pnpm build
 
-# 2. Install dependencies (once workspace packages are initialized)
-pnpm install
-
-# 3. Configure environment variables (never commit .env.local!)
+# 2. Configure environment variables (NEVER commit .env.local!)
 cp apps/web/.env.example apps/web/.env.local
+# Fill Supabase, Pollar, Firecrawl, ElevenLabs, and Solana Devnet keys in apps/web/.env.local
 
-# 4. Run web app & x402 MCP Gateway locally
-pnpm --filter web dev -- --hostname 127.0.0.1
+# 3. Run Next.js Marketplace, x402 Gateway, Sandbox, Vault & Analytics on 127.0.0.1:3000
+pnpm dev:web
 ```
 
-*(Detailed setup commands for the Antigravity plugin, OpenCode `opencode.json`, Anchor Devnet deploy, and Coco Mini App preview will be updated as each stage lands.)*
+Open `http://127.0.0.1:3000` (Marketplace `/`, 1-Click Live Sandbox `/sandbox`, AgentVault `/vault`, Analytics `/analytics`).
+
+---
+
+### 2. AI Coding Harness Setup (`packages/mcp-plugin`)
+
+First ensure `packages/mcp-plugin/dist/cli.js` is built (`pnpm build`), and generate/fund an on-chain `AgentVault` + scoped local delegate keypair (via `/vault` or `pnpm e2e`). Your delegate keypair stays strictly on your machine.
+
+#### Antigravity Desktop
+- **Repo bundle:** `plugins/antigravity/plugin.json`, `plugins/antigravity/mcp_config.json`, and `plugins/antigravity/skills/venpay/SKILL.md`
+- **User-local install path (Windows):** `%USERPROFILE%\.gemini\config\plugins\venpay\` *(macOS/Linux: `~/.gemini/config/plugins/venpay/`)*
+  1. Copy `plugins/antigravity/` contents into `%USERPROFILE%\.gemini\config\plugins\venpay\`.
+  2. In `mcp_config.json`, point `args` to `<REPO_ROOT>/packages/mcp-plugin/dist/cli.js`, set `VENPAY_GATEWAY_URL` (`http://127.0.0.1:3000` or your live Vercel URL), `VENPAY_PROGRAM_ID=HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9`, `VENPAY_VAULT_OWNER`, and `VENPAY_DELEGATE_KEYPAIR_PATH`.
+  3. Enable **Ven&Pay MCP Wallet** in Antigravity Customizations and run `venpay_vault_status`.
+
+#### OpenCode Desktop & CLI
+- **Repo config:** `plugins/opencode/opencode.json`
+- **User-local install path (Windows):** `%USERPROFILE%\.config\opencode\opencode.json` *(macOS/Linux: `~/.config/opencode/opencode.json`)*
+  1. Copy `plugins/opencode/opencode.json` to `%USERPROFILE%\.config\opencode\opencode.json` (updating the command path to `<REPO_ROOT>/packages/mcp-plugin/dist/cli.js`).
+  2. Export `VENPAY_GATEWAY_URL`, `VENPAY_PROGRAM_ID`, `VENPAY_VAULT_OWNER`, and `VENPAY_DELEGATE_KEYPAIR_PATH` in your shell/environment (referenced via `{env:...}`).
+  3. Launch OpenCode Desktop/CLI and run **`/mcps`** to confirm `venpay-wallet` is connected.
+
+#### Claude Code / Cursor
+- **Repo config:** `plugins/claude-cursor/.mcp.json`
+  1. Copy `plugins/claude-cursor/.mcp.json` into your project `.mcp.json` (Claude Code) or `~/.cursor/mcp.json` (Cursor).
+  2. Set `VENPAY_HARNESS` to `"claude"` or `"cursor"`, point `args` to `packages/mcp-plugin/dist/cli.js`, fill your Devnet vault env values, and reload MCP servers.
+
+---
+
+### 3. Coco Wallet Mini App (`http://127.0.0.1:3001`)
+
+Runs the companion Venezuelan **USDC (Polygon)** & **Pago Móvil (Bs)** top-up + spend-alert WebView built with `@cocowallet/miniapp-sdk`:
+
+```bash
+pnpm dev:coco
+```
+
+Open `http://127.0.0.1:3001` (recommended mobile viewport `412x880`).
+
+---
+
+### 4. E2E & Harness Verification
+
+```bash
+# Full live x402 flow: 402 -> settle_call on Solana Devnet -> 200 OK (Firecrawl, ElevenLabs, Solana Audit) -> 409 replay -> Supabase receipt
+pnpm e2e
+
+# Verify zero wildcard bindings, validate all 3 harness manifests, and run live stdio JSON-RPC against mcp-plugin
+pnpm verify:harnesses
+
+# Workspace typecheck, unit tests & clean build
+pnpm typecheck && pnpm test && pnpm build
+```
 
 ---
 

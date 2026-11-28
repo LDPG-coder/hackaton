@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircleIcon, CopyIcon } from "./ui/icons";
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/primitives";
 
@@ -15,71 +15,126 @@ interface HarnessSnippet {
   code: string;
 }
 
-const HARNESS_SNIPPETS: readonly HarnessSnippet[] = [
-  {
-    id: "antigravity",
-    label: "Antigravity",
-    fileHint: "plugins/antigravity/mcp_config.json",
-    verifyStep: "Enable Ven&Pay in Customizations -> call venpay_vault_status.",
-    code: `{
-  "mcpServers": {
-    "venpay-wallet": {
-      "command": "node",
-      "args": ["packages/mcp-plugin/dist/cli.js"],
-      "env": {
-        "VENPAY_GATEWAY_URL": "http://127.0.0.1:3000",
-        "VENPAY_HARNESS": "antigravity",
-        "VENPAY_MAX_PER_CALL_LAMPORTS": "10000000"
-      }
+const LOCAL_FALLBACK_GATEWAY_URL = "http://127.0.0.1:3000";
+const LOCAL_ORIGIN_RE = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i;
+
+export function resolveQuickstartGatewayUrl(
+  envAppUrl?: string | null,
+  browserOrigin?: string | null
+): string {
+  const configured = envAppUrl?.trim().replace(/\/+$/, "");
+  const origin = browserOrigin?.trim().replace(/\/+$/, "");
+
+  if (configured) {
+    if (origin && LOCAL_ORIGIN_RE.test(configured) && !LOCAL_ORIGIN_RE.test(origin)) {
+      return origin;
     }
+    return configured;
   }
-}`,
-  },
-  {
-    id: "opencode",
-    label: "OpenCode",
-    fileHint: "plugins/opencode/opencode.json",
-    verifyStep: "Run /mcps inside OpenCode Desktop or CLI to verify venpay-wallet.",
-    code: `{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "venpay-wallet": {
-      "type": "local",
-      "command": ["node", "packages/mcp-plugin/dist/cli.js"],
-      "enabled": true,
-      "environment": {
-        "VENPAY_GATEWAY_URL": "{env:VENPAY_GATEWAY_URL}",
-        "VENPAY_HARNESS": "opencode"
-      }
-    }
+
+  if (origin) {
+    return origin;
   }
-}`,
-  },
-  {
-    id: "claude-cursor",
-    label: "Claude / Cursor",
-    fileHint: "plugins/claude-cursor/.mcp.json",
-    verifyStep: "Set VENPAY_HARNESS to 'claude' or 'cursor' and reload MCP servers.",
-    code: `{
-  "mcpServers": {
-    "venpay-wallet": {
-      "command": "node",
-      "args": ["packages/mcp-plugin/dist/cli.js"],
-      "env": {
-        "VENPAY_GATEWAY_URL": "http://127.0.0.1:3000",
-        "VENPAY_HARNESS": "claude",
-        "VENPAY_MAX_PER_CALL_LAMPORTS": "10000000"
-      }
-    }
-  }
-}`,
-  },
-] as const;
+
+  return LOCAL_FALLBACK_GATEWAY_URL;
+}
+
+export function buildHarnessSnippets(gatewayUrl: string): readonly HarnessSnippet[] {
+  const normalizedUrl = gatewayUrl.trim().replace(/\/+$/, "") || LOCAL_FALLBACK_GATEWAY_URL;
+
+  return [
+    {
+      id: "antigravity",
+      label: "Antigravity",
+      fileHint: "plugins/antigravity/mcp_config.json",
+      verifyStep: "Enable Ven&Pay in Customizations -> call venpay_vault_status.",
+      code: JSON.stringify(
+        {
+          mcpServers: {
+            "venpay-wallet": {
+              command: "node",
+              args: ["packages/mcp-plugin/dist/cli.js"],
+              env: {
+                VENPAY_GATEWAY_URL: normalizedUrl,
+                VENPAY_HARNESS: "antigravity",
+                VENPAY_MAX_PER_CALL_LAMPORTS: "10000000",
+              },
+            },
+          },
+        },
+        null,
+        2
+      ),
+    },
+    {
+      id: "opencode",
+      label: "OpenCode",
+      fileHint: "plugins/opencode/opencode.json",
+      verifyStep: "Run /mcps inside OpenCode Desktop or CLI to verify venpay-wallet.",
+      code: JSON.stringify(
+        {
+          $schema: "https://opencode.ai/config.json",
+          mcp: {
+            "venpay-wallet": {
+              type: "local",
+              command: ["node", "packages/mcp-plugin/dist/cli.js"],
+              enabled: true,
+              environment: {
+                VENPAY_GATEWAY_URL: "{env:VENPAY_GATEWAY_URL}",
+                VENPAY_HARNESS: "opencode",
+              },
+            },
+          },
+        },
+        null,
+        2
+      ),
+    },
+    {
+      id: "claude-cursor",
+      label: "Claude / Cursor",
+      fileHint: "plugins/claude-cursor/.mcp.json",
+      verifyStep: "Set VENPAY_HARNESS to 'claude' or 'cursor' and reload MCP servers.",
+      code: JSON.stringify(
+        {
+          mcpServers: {
+            "venpay-wallet": {
+              command: "node",
+              args: ["packages/mcp-plugin/dist/cli.js"],
+              env: {
+                VENPAY_GATEWAY_URL: normalizedUrl,
+                VENPAY_HARNESS: "claude",
+                VENPAY_MAX_PER_CALL_LAMPORTS: "10000000",
+              },
+            },
+          },
+        },
+        null,
+        2
+      ),
+    },
+  ] as const;
+}
 
 export function HarnessQuickstartTabs() {
   const [selectedId, setSelectedId] = useState<HarnessTabId>("antigravity");
   const [copiedId, setCopiedId] = useState<HarnessTabId | null>(null);
+  const [gatewayUrl, setGatewayUrl] = useState<string>(() =>
+    resolveQuickstartGatewayUrl(process.env.NEXT_PUBLIC_APP_URL)
+  );
   const tabRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const nextUrl = resolveQuickstartGatewayUrl(
+        process.env.NEXT_PUBLIC_APP_URL,
+        window.location.origin
+      );
+      setGatewayUrl(nextUrl);
+    }
+  }, []);
+
+  const snippets = useMemo(() => buildHarnessSnippets(gatewayUrl), [gatewayUrl]);
 
   const selectAndFocus = (id: HarnessTabId) => {
     setSelectedId(id);
@@ -87,23 +142,23 @@ export function HarnessQuickstartTabs() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const idx = HARNESS_SNIPPETS.findIndex((s) => s.id === selectedId);
+    const idx = snippets.findIndex((s) => s.id === selectedId);
     if (idx === -1) return;
 
     let nextIdx: number | null = null;
     if (e.key === "ArrowRight") {
-      nextIdx = (idx + 1) % HARNESS_SNIPPETS.length;
+      nextIdx = (idx + 1) % snippets.length;
     } else if (e.key === "ArrowLeft") {
-      nextIdx = (idx - 1 + HARNESS_SNIPPETS.length) % HARNESS_SNIPPETS.length;
+      nextIdx = (idx - 1 + snippets.length) % snippets.length;
     } else if (e.key === "Home") {
       nextIdx = 0;
     } else if (e.key === "End") {
-      nextIdx = HARNESS_SNIPPETS.length - 1;
+      nextIdx = snippets.length - 1;
     }
 
     if (nextIdx !== null) {
       e.preventDefault();
-      const target = HARNESS_SNIPPETS[nextIdx];
+      const target = snippets[nextIdx];
       if (target) {
         selectAndFocus(target.id);
       }
@@ -144,7 +199,7 @@ export function HarnessQuickstartTabs() {
           onKeyDown={handleKeyDown}
           className="flex gap-1 overflow-x-auto border-b border-zinc-800 pb-0"
         >
-          {HARNESS_SNIPPETS.map((snippet) => {
+          {snippets.map((snippet) => {
             const isSelected = snippet.id === selectedId;
             return (
               <button
@@ -174,7 +229,7 @@ export function HarnessQuickstartTabs() {
           {copiedId ? `Copied ${copiedId} configuration to clipboard` : ""}
         </div>
 
-        {HARNESS_SNIPPETS.map((snippet) => {
+        {snippets.map((snippet) => {
           const isSelected = snippet.id === selectedId;
           return (
             <div
