@@ -69,7 +69,7 @@ function isPrivateIpv4(ip: string): boolean {
 }
 
 function isPrivateIpv6(rawIp: string): boolean {
-  const ip = rawIp.split("%")[0].toLowerCase();
+  const ip = (rawIp.split("%")[0] ?? "").toLowerCase();
   if (ip === "::" || ip === "::1") return true;
 
   // Handle IPv4-mapped IPv6 addresses like ::ffff:127.0.0.1 or ::ffff:7f00:1
@@ -79,7 +79,7 @@ function isPrivateIpv6(rawIp: string): boolean {
       return isPrivateIpv4(tail);
     }
     const hexPair = tail.match(/^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-    if (hexPair) {
+    if (hexPair && hexPair[1] && hexPair[2]) {
       const hi = parseInt(hexPair[1], 16);
       const lo = parseInt(hexPair[2], 16);
       const mappedIpv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
