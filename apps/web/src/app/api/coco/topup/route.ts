@@ -9,6 +9,17 @@ import { getVenPayGatewayRuntime } from "@/lib/x402/gateway-runtime";
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Accept",
+  "Access-Control-Max-Age": "86400",
+} as const;
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
 // Devnet bridge credit rate for demo UX: 0.01 SOL per $1 USD topped up in Coco Wallet (capped at 0.1 SOL/top-up)
 const LAMPORTS_PER_USD_DEVNET = 10_000_000;
 const MAX_DEVNET_CREDIT_LAMPORTS = 100_000_000;
@@ -32,7 +43,10 @@ export async function GET(request: Request) {
   const owner = searchParams.get("solanaVaultOwner")?.trim() || undefined;
   const runtime = getVenPayGatewayRuntime();
   const topUps = await runtime.repositories.topUps.listRecent(30, owner);
-  return NextResponse.json({ topUps }, { status: 200, headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json(
+    { topUps },
+    { status: 200, headers: { ...CORS_HEADERS, "Cache-Control": "no-store" } }
+  );
 }
 
 export async function POST(request: Request) {
@@ -42,7 +56,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json(
       { error: "INVALID_JSON", message: "Request body must be valid JSON." },
-      { status: 400 }
+      { status: 400, headers: CORS_HEADERS }
     );
   }
 
@@ -54,7 +68,7 @@ export async function POST(request: Request) {
         message: "Invalid Coco Wallet top-up payload.",
         issues: parsed.error.issues,
       },
-      { status: 400 }
+      { status: 400, headers: CORS_HEADERS }
     );
   }
 
@@ -67,7 +81,7 @@ export async function POST(request: Request) {
         error: "INVALID_SOLANA_ADDRESS",
         message: "solanaVaultOwner must be a valid Base58 Solana public key.",
       },
-      { status: 400 }
+      { status: 400, headers: CORS_HEADERS }
     );
   }
 
@@ -85,7 +99,7 @@ export async function POST(request: Request) {
         creditedLamports: existing.devnetCreditLamports,
         solanaExplorerUrl: existing.solanaExplorerUrl ?? null,
       },
-      { status: 200 }
+      { status: 200, headers: CORS_HEADERS }
     );
   }
 
@@ -136,6 +150,6 @@ export async function POST(request: Request) {
         ? buildSolanaExplorerTxUrl(record.devnetCreditTx, "devnet")
         : null,
     },
-    { status: 201 }
+    { status: 201, headers: CORS_HEADERS }
   );
 }
