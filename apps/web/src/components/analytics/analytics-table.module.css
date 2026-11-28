@@ -1,0 +1,170 @@
+.tableWrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(500px, 80vh);
+  container-type: inline-size;
+  border-radius: 0.75rem;
+  border: 1px solid #27272a;
+  background-color: #09090b;
+}
+
+.responsiveTable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.875rem;
+  color: #e4e4e7;
+}
+
+.responsiveTable caption {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-size: 0.75rem;
+  color: #a1a1aa;
+  border-bottom: 1px solid #27272a;
+}
+
+.responsiveTable thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background-color: #18181b;
+}
+
+.responsiveTable thead th {
+  padding: 0.75rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #a1a1aa;
+  border-bottom: 1px solid #27272a;
+  white-space: nowrap;
+}
+
+.responsiveTable tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.responsiveTable tbody tr:hover {
+  background-color: rgba(39, 39, 42, 0.45);
+}
+
+.responsiveTable tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: #09090b;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  color: #ffffff;
+  border-bottom: 1px solid #18181b;
+  white-space: nowrap;
+}
+
+.responsiveTable tbody td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #18181b;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.receiptsTable {
+  --label-1: "Tool";
+  --label-2: "Harness";
+  --label-3: "Cost";
+  --label-4: "Latency";
+  --label-5: "Status";
+  --label-6: "Solana Explorer";
+  --label-7: "Time";
+}
+
+.topUpsTable {
+  --label-1: "Vault Owner";
+  --label-2: "Method";
+  --label-3: "Amount";
+  --label-4: "Status";
+  --label-5: "Coco Tx";
+  --label-6: "Devnet Credit";
+}
+
+@container (width < 640px) {
+  .responsiveTable,
+  .responsiveTable thead,
+  .responsiveTable tbody,
+  .responsiveTable tr,
+  .responsiveTable th,
+  .responsiveTable td {
+    display: block;
+    white-space: normal;
+  }
+
+  .responsiveTable thead {
+    display: none;
+  }
+
+  .responsiveTable tbody tr {
+    margin: 0.75rem;
+    border-radius: 0.75rem;
+    border: 1px solid #27272a;
+    background-color: #111113;
+    overflow: hidden;
+  }
+
+  .responsiveTable tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background-color: #18181b;
+    border-bottom: 1px solid #27272a;
+  }
+
+  .responsiveTable tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    border-bottom: 1px solid #1f1f23;
+  }
+
+  .responsiveTable tbody td:last-child {
+    border-bottom: 0;
+  }
+
+  .responsiveTable tbody td:nth-child(2)::before {
+    content: var(--label-2) ": ";
+    font-weight: 600;
+    color: #a1a1aa;
+  }
+
+  .responsiveTable tbody td:nth-child(3)::before {
+    content: var(--label-3) ": ";
+    font-weight: 600;
+    color: #a1a1aa;
+  }
+
+  .responsiveTable tbody td:nth-child(4)::before {
+    content: var(--label-4) ": ";
+    font-weight: 600;
+    color: #a1a1aa;
+  }
+
+  .responsiveTable tbody td:nth-child(5)::before {
+    content: var(--label-5) ": ";
+    font-weight: 600;
+    color: #a1a1aa;
+  }
+
+  .responsiveTable tbody td:nth-child(6)::before {
+    content: var(--label-6) ": ";
+    font-weight: 600;
+    color: #a1a1aa;
+  }
+
+  .responsiveTable tbody td:nth-child(7)::before {
+    content: var(--label-7) ": ";
+    font-weight: 600;
+    color: #a1a1aa;
+  }
+}
