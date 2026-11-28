@@ -2,9 +2,10 @@ packages:
   - "apps/*"
   - "packages/*"
 
-ignoredBuiltDependencies:
-  - bufferutil
-  - utf-8-validate
+allowBuilds:
+  bufferutil: false
+  utf-8-validate: false
+  esbuild: true
 
 minimumReleaseAgeExclude:
   - lucide-react@1.83.0
