@@ -1,0 +1,18 @@
+{
+  "name": "venpay-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ven&Pay — Pay-Per-Call MCP Wallet Plugin & Verified Marketplace on Solana (x402)",
+  "packageManager": "pnpm@12.24.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "build": "pnpm -r --if-present run build",
+    "test": "pnpm -r --if-present run test",
+    "dev:web": "pnpm --filter web dev -- --hostname 127.0.0.1",
+    "dev:coco": "pnpm --filter coco-miniapp dev -- --hostname 127.0.0.1 --port 3001",
+    "dev:plugin": "pnpm --filter mcp-plugin start"
+  }
+}
