@@ -12,8 +12,10 @@ Built for the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** · Hub: **Build 
 | Artifact | Value |
 |---|---|
 | **Network** | Solana Devnet |
-| **Program ID (`venpay`)** | `TBD — deploying in Stage 1 via Anchor / Solana Playground` |
-| **Explorer** | `TBD` |
+| **Program ID (`venpay`)** | `HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9` |
+| **Explorer** | https://explorer.solana.com/address/HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9?cluster=devnet |
+| **ProtocolConfig PDA** | `GKTF6v58K9NWcMZyZM8d5bSJHYJFDcRvtm9vwZQN7oTn` (5% fee = 500 bps) |
+| **Verified `settle_call` TX** | https://explorer.solana.com/tx/QCrwRdA7cHQPLBdu6cvvEEZ4p8ZSE611r8rtYUfLxmgWjALScH1QySfwqpYm8na6TaFmE9ytt7z4sNDveyyx8?cluster=devnet |
 | **Live Web App & Sandbox** | `TBD — deploying on Vercel` |
 | **Demo Video (≤ 2 min)** | `TBD` |
 
