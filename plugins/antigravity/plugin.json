@@ -1,0 +1,21 @@
+{
+  "name": "venpay",
+  "displayName": "Ven&Pay MCP Wallet",
+  "version": "0.1.0",
+  "description": "Pay-per-call x402 Solana Devnet wallet proxy for verified MCP tools (Firecrawl, ElevenLabs, Solana Audit) with scoped AgentVault guardrails.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Check my Ven&Pay AgentVault status and discover verified pay-per-call MCP tools",
+    "Scrape https://solana.com using Firecrawl via Ven&Pay x402 micropayments",
+    "Audit a Solana Devnet wallet address and generate a short ElevenLabs voice summary"
+  ],
+  "author": {
+    "name": "Ven&Pay",
+    "url": "https://github.com/LDPG-coder/hackaton"
+  },
+  "homepage": "https://github.com/LDPG-coder/hackaton",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LDPG-coder/hackaton"
+  }
+}

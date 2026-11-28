@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "venpay-wallet": {
+      "command": "node",
+      "args": ["packages/mcp-plugin/dist/cli.js"],
+      "env": {
+        "VENPAY_GATEWAY_URL": "http://127.0.0.1:3000",
+        "VENPAY_SOLANA_RPC_URL": "https://api.devnet.solana.com",
+        "VENPAY_PROGRAM_ID": "<VENPAY_PROGRAM_ID>",
+        "VENPAY_VAULT_OWNER": "<SOLANA_VAULT_OWNER_PUBKEY>",
+        "VENPAY_DELEGATE_KEYPAIR_PATH": "<PATH_TO_SCOPED_DELEGATE_KEYPAIR_JSON>",
+        "VENPAY_MAX_PER_CALL_LAMPORTS": "10000000",
+        "VENPAY_HARNESS": "other"
+      }
+    }
+  }
+}
