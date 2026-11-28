@@ -5,7 +5,7 @@ seeds = false
 skip-lint = false
 
 [programs.devnet]
-venpay = "11111111111111111111111111111111"
+venpay = "HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9"
 
 [registry]
 url = "https://api.apr.dev"

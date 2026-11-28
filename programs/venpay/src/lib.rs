@@ -1,9 +1,8 @@
 use anchor_lang::prelude::*;
 use anchor_lang::system_program;
 
-// Placeholder ID; Solana Playground (beta.solpg.io) generates and syncs your
-// deployed Devnet Program ID here on Build/Deploy. Commit the updated ID afterward.
-declare_id!("11111111111111111111111111111111");
+// Deployed & verified on Solana Devnet (Slot 527259964).
+declare_id!("HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9");
 
 pub const MAX_SLUG_LEN: usize = 32;
 pub const MAX_NONCE_LEN: usize = 64;
