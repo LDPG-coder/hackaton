@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { VenPayLogo } from "./VenPayLogo";
-import { Badge } from "./ui/primitives";
 
 export type NavRoute = "marketplace" | "sandbox" | "vault" | "analytics";
 
@@ -14,8 +13,8 @@ const NAV_ITEMS: ReadonlyArray<{
   label: string;
 }> = [
   { key: "marketplace", href: "/", label: "Marketplace" },
-  { key: "sandbox", href: "/sandbox", label: "Live Sandbox" },
-  { key: "vault", href: "/vault", label: "AgentVault" },
+  { key: "sandbox", href: "/sandbox", label: "Sandbox" },
+  { key: "vault", href: "/vault", label: "Vault" },
   { key: "analytics", href: "/analytics", label: "Analytics" },
 ];
 
@@ -30,19 +29,16 @@ export function MarketplaceNav({ activeRoute }: MarketplaceNavProps) {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <Link
             href="/"
             className="inline-flex min-h-[44px] items-center gap-2.5 rounded-lg text-base font-bold tracking-tight text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
-            <VenPayLogo className="h-9 w-9 shrink-0" />
+            <VenPayLogo className="h-8 w-8 shrink-0" />
             <span>Ven&amp;Pay</span>
-            <Badge variant="violet" className="hidden sm:inline-flex">
-              Solana Devnet · x402
-            </Badge>
           </Link>
 
-          <nav aria-label="Primary" className="flex flex-wrap items-center gap-1.5">
+          <nav aria-label="Primary" className="flex flex-wrap items-center gap-1">
             {NAV_ITEMS.map((item) => {
               const isActive = item.key === activeRoute;
               return (
@@ -50,10 +46,10 @@ export function MarketplaceNav({ activeRoute }: MarketplaceNavProps) {
                   key={item.key}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`relative inline-flex min-h-[44px] items-center rounded-lg border-b-2 px-3.5 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
+                  className={`relative inline-flex min-h-[44px] items-center rounded-lg border-b-2 px-3 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
                     isActive
-                      ? "border-b-emerald-400 bg-emerald-500/15 text-emerald-300"
-                      : "border-b-transparent text-zinc-300 hover:bg-zinc-800/70 hover:text-white"
+                      ? "border-b-emerald-400 bg-emerald-500/10 text-emerald-300"
+                      : "border-b-transparent text-zinc-400 hover:bg-zinc-900 hover:text-white"
                   }`}
                 >
                   {item.label}

@@ -12,18 +12,16 @@ export function TopUpsTable({ topUps }: TopUpsTableProps) {
     <section aria-labelledby="topups-table-heading" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="topups-table-heading" className="text-lg font-bold text-white">
-          Coco Wallet Venezuela Top-Ups
+          Coco Top-Ups
         </h2>
-        <span className="text-xs text-zinc-400">
-          Polygon USDC &amp; Pago Móvil (Bs) &rarr; Solana Devnet Vault Credits
+        <span className="text-xs tabular-nums text-zinc-400">
+          {topUps.length} {topUps.length === 1 ? "top-up" : "top-ups"}
         </span>
       </div>
 
       {topUps.length === 0 ? (
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6 text-sm text-zinc-400">
-          No Coco Wallet top-ups synced yet. Top-ups initiated from{" "}
-          <code className="text-zinc-200">apps/coco-miniapp</code> via{" "}
-          <code className="text-zinc-200">POST /api/coco/topup</code> appear here automatically.
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 text-sm text-zinc-400">
+          No Coco Wallet top-ups yet.
         </div>
       ) : (
         <div
@@ -33,9 +31,7 @@ export function TopUpsTable({ topUps }: TopUpsTableProps) {
           className={styles.tableWrapper}
         >
           <table className={`${styles.responsiveTable} ${styles.topUpsTable}`}>
-            <caption>
-              Coco Wallet Polygon USDC and Pago Móvil (Bs) top-ups linked to Solana Devnet AgentVaults
-            </caption>
+            <caption>Coco Wallet top-ups linked to Solana AgentVaults</caption>
             <thead>
               <tr>
                 <th scope="col">Vault Owner</th>

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircleIcon, CopyIcon } from "./ui/icons";
-import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/primitives";
+import { Button } from "./ui/primitives";
 
 type HarnessTabId = "antigravity" | "opencode" | "claude-cursor";
 
@@ -47,7 +47,7 @@ export function buildHarnessSnippets(gatewayUrl: string): readonly HarnessSnippe
       id: "antigravity",
       label: "Antigravity",
       fileHint: "plugins/antigravity/mcp_config.json",
-      verifyStep: "Enable Ven&Pay in Customizations -> call venpay_vault_status.",
+      verifyStep: "Enable Ven&Pay in Customizations -> run venpay_vault_status.",
       code: JSON.stringify(
         {
           mcpServers: {
@@ -70,7 +70,7 @@ export function buildHarnessSnippets(gatewayUrl: string): readonly HarnessSnippe
       id: "opencode",
       label: "OpenCode",
       fileHint: "plugins/opencode/opencode.json",
-      verifyStep: "Run /mcps inside OpenCode Desktop or CLI to verify venpay-wallet.",
+      verifyStep: "Run /mcps in OpenCode to verify venpay-wallet.",
       code: JSON.stringify(
         {
           $schema: "https://opencode.ai/config.json",
@@ -94,7 +94,7 @@ export function buildHarnessSnippets(gatewayUrl: string): readonly HarnessSnippe
       id: "claude-cursor",
       label: "Claude / Cursor",
       fileHint: "plugins/claude-cursor/.mcp.json",
-      verifyStep: "Set VENPAY_HARNESS to 'claude' or 'cursor' and reload MCP servers.",
+      verifyStep: "Set VENPAY_HARNESS to 'claude' or 'cursor' and reload MCPs.",
       code: JSON.stringify(
         {
           mcpServers: {
@@ -117,6 +117,7 @@ export function buildHarnessSnippets(gatewayUrl: string): readonly HarnessSnippe
 }
 
 export function HarnessQuickstartTabs() {
+  const instanceId = React.useId();
   const [selectedId, setSelectedId] = useState<HarnessTabId>("antigravity");
   const [copiedId, setCopiedId] = useState<HarnessTabId | null>(null);
   const [gatewayUrl, setGatewayUrl] = useState<string>(() =>
@@ -176,103 +177,92 @@ export function HarnessQuickstartTabs() {
   };
 
   return (
-    <Card aria-labelledby="harness-quickstart-heading">
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <Badge variant="violet">Universal stdio MCP Proxy</Badge>
-            <CardTitle id="harness-quickstart-heading" className="mt-2">
-              Connect Any AI Coding Harness in 30 Seconds
-            </CardTitle>
-            <CardDescription className="mt-1">
-              Your scoped <code className="text-zinc-200">delegate</code> signer stays strictly on
-              your machine — never upload private keys to remote servers.
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-
-      <CardContent className="flex flex-col gap-3">
-        <div
-          role="tablist"
-          aria-label="Supported AI harnesses"
-          onKeyDown={handleKeyDown}
-          className="flex gap-1 overflow-x-auto border-b border-zinc-800 pb-0"
-        >
-          {snippets.map((snippet) => {
-            const isSelected = snippet.id === selectedId;
-            return (
-              <button
-                key={snippet.id}
-                ref={(el) => {
-                  tabRefs.current[snippet.id] = el;
-                }}
-                type="button"
-                role="tab"
-                id={`harness-tab-${snippet.id}`}
-                aria-selected={isSelected}
-                tabIndex={isSelected ? 0 : -1}
-                onClick={() => setSelectedId(snippet.id)}
-                className={`min-h-[44px] shrink-0 border-b-2 px-4 py-2 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
-                  isSelected
-                    ? "border-b-emerald-400 text-emerald-300"
-                    : "border-b-transparent text-zinc-400 hover:text-white"
-                }`}
-              >
-                {snippet.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div aria-live="polite" className="sr-only">
-          {copiedId ? `Copied ${copiedId} configuration to clipboard` : ""}
-        </div>
-
+    <div className="flex flex-col gap-3">
+      <div
+        role="tablist"
+        aria-label="Supported AI harnesses"
+        onKeyDown={handleKeyDown}
+        className="flex flex-wrap gap-1 border-b border-zinc-800 sm:flex-nowrap"
+      >
         {snippets.map((snippet) => {
           const isSelected = snippet.id === selectedId;
+          const tabId = `${instanceId}-tab-${snippet.id}`;
+          const panelId = `${instanceId}-panel-${snippet.id}`;
           return (
-            <div
+            <button
               key={snippet.id}
-              role="tabpanel"
-              aria-labelledby={`harness-tab-${snippet.id}`}
-              hidden={!isSelected}
-              tabIndex={isSelected ? 0 : undefined}
-              className="rounded-xl border border-zinc-800 bg-zinc-950 p-4"
+              ref={(el) => {
+                tabRefs.current[snippet.id] = el;
+              }}
+              type="button"
+              role="tab"
+              id={tabId}
+              aria-controls={panelId}
+              aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
+              onClick={() => setSelectedId(snippet.id)}
+              className={`min-h-[44px] shrink-0 border-b-2 px-2.5 py-2 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 sm:px-4 sm:text-sm ${
+                isSelected
+                  ? "border-b-emerald-400 text-emerald-300"
+                  : "border-b-transparent text-zinc-400 hover:text-white"
+              }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-                <div>
-                  <p className="font-mono text-xs text-emerald-300">{snippet.fileHint}</p>
-                  <p className="mt-0.5 text-xs text-zinc-400">{snippet.verifyStep}</p>
-                </div>
-
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => void handleCopy(snippet)}
-                >
-                  {copiedId === snippet.id ? (
-                    <>
-                      <CheckCircleIcon className="h-3.5 w-3.5 text-emerald-400" />
-                      Copied
-                    </>
-                  ) : (
-                    <>
-                      <CopyIcon className="h-3.5 w-3.5" />
-                      Copy Config
-                    </>
-                  )}
-                </Button>
-              </div>
-
-              <pre className="overflow-x-auto rounded-lg border border-zinc-800/80 bg-zinc-900/70 p-3 font-mono text-xs leading-relaxed text-zinc-200">
-                <code>{snippet.code}</code>
-              </pre>
-            </div>
+              {snippet.label}
+            </button>
           );
         })}
-      </CardContent>
-    </Card>
+      </div>
+
+      <div aria-live="polite" className="sr-only">
+        {copiedId ? `Copied ${copiedId} configuration to clipboard` : ""}
+      </div>
+
+      {snippets.map((snippet) => {
+        const isSelected = snippet.id === selectedId;
+        const tabId = `${instanceId}-tab-${snippet.id}`;
+        const panelId = `${instanceId}-panel-${snippet.id}`;
+        return (
+          <div
+            key={snippet.id}
+            role="tabpanel"
+            id={panelId}
+            aria-labelledby={tabId}
+            hidden={!isSelected}
+            tabIndex={isSelected ? 0 : undefined}
+            className="min-w-0 rounded-xl border border-zinc-800 bg-zinc-950 p-3.5 sm:p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+              <div className="min-w-0">
+                <p className="truncate font-mono text-xs text-emerald-300">{snippet.fileHint}</p>
+                <p className="mt-0.5 text-xs text-zinc-400">{snippet.verifyStep}</p>
+              </div>
+
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleCopy(snippet)}
+              >
+                {copiedId === snippet.id ? (
+                  <>
+                    <CheckCircleIcon className="h-3.5 w-3.5 text-emerald-400" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <CopyIcon className="h-3.5 w-3.5" />
+                    Copy
+                  </>
+                )}
+              </Button>
+            </div>
+
+            <pre className="overflow-x-auto rounded-lg border border-zinc-800/80 bg-zinc-900/70 p-3 font-mono text-[11px] leading-relaxed text-zinc-200 sm:text-xs">
+              <code>{snippet.code}</code>
+            </pre>
+          </div>
+        );
+      })}
+    </div>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ExternalLinkIcon } from "../marketplace/ui/icons";
-import { Badge } from "../marketplace/ui/primitives";
+import { Badge, buttonClasses } from "../marketplace/ui/primitives";
 import styles from "./analytics-table.module.css";
 import { truncateMiddle, type AnalyticsHarness, type CallReceiptRecord } from "./types";
 
@@ -42,10 +43,10 @@ export function ReceiptsTable({ receipts }: ReceiptsTableProps) {
     <section aria-labelledby="receipts-table-heading" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="receipts-table-heading" className="text-lg font-bold text-white">
-          On-Chain x402 Call Receipts
+          Call Receipts
         </h2>
         <span className="text-xs tabular-nums text-zinc-400">
-          {filtered.length} {filtered.length === 1 ? "receipt" : "receipts"} shown
+          {filtered.length} {filtered.length === 1 ? "receipt" : "receipts"}
         </span>
       </div>
 
@@ -73,16 +74,17 @@ export function ReceiptsTable({ receipts }: ReceiptsTableProps) {
       ) : null}
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-6 text-sm text-zinc-400">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 text-sm text-zinc-400">
+          <span>
+            {receipts.length === 0
+              ? "No paid calls yet. Run a test in Sandbox to see on-chain receipts."
+              : `No receipts matched "${harnessFilter}".`}
+          </span>
           {receipts.length === 0 ? (
-            <>
-              No paid calls recorded yet. Run a live call from{" "}
-              <span className="font-semibold text-white">/sandbox</span> or your connected
-              Antigravity / OpenCode harness to see verifiable Solana Devnet settlements here.
-            </>
-          ) : (
-            <>No receipts matched the &ldquo;{harnessFilter}&rdquo; harness filter.</>
-          )}
+            <Link href="/sandbox" className={buttonClasses("secondary", "sm")}>
+              Open Sandbox
+            </Link>
+          ) : null}
         </div>
       ) : (
         <div
@@ -92,9 +94,7 @@ export function ReceiptsTable({ receipts }: ReceiptsTableProps) {
           className={styles.tableWrapper}
         >
           <table className={`${styles.responsiveTable} ${styles.receiptsTable}`}>
-            <caption>
-              Confirmed Solana Devnet x402 call settlements with Explorer verification links
-            </caption>
+            <caption>Solana Devnet x402 settlements</caption>
             <thead>
               <tr>
                 <th scope="col">Tool</th>

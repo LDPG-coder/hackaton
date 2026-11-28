@@ -1,0 +1,81 @@
+.disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure > summary::before {
+  content: "";
+  inline-size: 1em;
+  block-size: 1em;
+  flex-shrink: 0;
+  background-color: #a1a1aa;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+  rotate: -90deg;
+}
+
+.disclosure[open] > summary::before {
+  rotate: 0deg;
+  background-color: #34d399;
+}
+
+.disclosure::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.disclosure:not([open])::details-content {
+  block-size: 0;
+}
+
+.modalDialog {
+  margin: auto;
+  width: min(92vw, 38rem);
+  max-height: min(88vh, 46rem);
+  border-radius: 1.25rem;
+  border: 1px solid #27272a;
+  background-color: #09090b;
+  color: #f4f4f5;
+  padding: 0;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+}
+
+.modalDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.modalDialog:modal {
+  overscroll-behavior: contain;
+}
+
+.modalDialog::backdrop {
+  background: rgba(9, 9, 11, 0.78);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .disclosure > summary::before {
+    transition: rotate 0.2s ease, background-color 0.2s ease;
+  }
+
+  .disclosure::details-content {
+    transition:
+      block-size 0.25s ease-in-out,
+      content-visibility 0.25s ease-in-out,
+      display 0.25s ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
