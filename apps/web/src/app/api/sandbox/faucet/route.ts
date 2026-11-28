@@ -10,6 +10,7 @@ import {
 import { DEFAULT_SOLANA_DEVNET_RPC, buildSolanaExplorerTxUrl } from "@venpay/shared";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 const MAX_FAUCET_LAMPORTS = 25_000_000; // 0.025 SOL cap per request
 const DEFAULT_FAUCET_LAMPORTS = 15_000_000; // 0.015 SOL

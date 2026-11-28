@@ -2,6 +2,15 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 let cachedClient: SupabaseClient | null | undefined;
 
+export function createNoStoreSupabaseFetch(
+  fetchImpl?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+): (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> {
+  return (input, init) => {
+    const impl = fetchImpl ?? fetch;
+    return impl(input, { ...init, cache: "no-store" });
+  };
+}
+
 export function getSupabaseAdminClient(): SupabaseClient | null {
   if (cachedClient !== undefined) return cachedClient;
 
@@ -20,6 +29,9 @@ export function getSupabaseAdminClient(): SupabaseClient | null {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
+    },
+    global: {
+      fetch: createNoStoreSupabaseFetch(),
     },
   });
   return cachedClient;

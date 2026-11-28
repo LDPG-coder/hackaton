@@ -3,6 +3,7 @@ import { COMBINED_RETAIL_MONTHLY_USD, LAMPORTS_PER_SOL } from "@venpay/shared";
 import { getVenPayGatewayRuntime } from "@/lib/x402/gateway-runtime";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);

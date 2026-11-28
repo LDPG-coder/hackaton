@@ -3,6 +3,7 @@ import { CURATED_TOOLS, type CuratedToolSlug } from "@venpay/shared";
 import { getVenPayGatewayRuntime } from "@/lib/x402/gateway-runtime";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 interface JsonRpcRequest {
   jsonrpc?: string;

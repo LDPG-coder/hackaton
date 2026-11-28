@@ -13,6 +13,8 @@
     "test": "pnpm -r --if-present run test",
     "dev:web": "pnpm --filter web dev -- --hostname 127.0.0.1",
     "dev:coco": "pnpm --filter coco-miniapp dev -- --hostname 127.0.0.1 --port 3001",
-    "dev:plugin": "pnpm --filter mcp-plugin start"
+    "dev:plugin": "pnpm --filter mcp-plugin start",
+    "e2e": "node scripts/e2e-x402.mjs",
+    "verify:harnesses": "node scripts/verify-harnesses.mjs"
   }
 }

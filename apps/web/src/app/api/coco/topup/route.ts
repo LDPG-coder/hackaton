@@ -7,6 +7,7 @@ import {
 import { getVenPayGatewayRuntime } from "@/lib/x402/gateway-runtime";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 // Devnet bridge credit rate for demo UX: 0.01 SOL per $1 USD topped up in Coco Wallet (capped at 0.1 SOL/top-up)
 const LAMPORTS_PER_USD_DEVNET = 10_000_000;
