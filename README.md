@@ -20,7 +20,7 @@ Built for the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** · Hub: **Build 
 | **Verified `settle_call` TX** | https://explorer.solana.com/tx/QCrwRdA7cHQPLBdu6cvvEEZ4p8ZSE611r8rtYUfLxmgWjALScH1QySfwqpYm8na6TaFmE9ytt7z4sNDveyyx8?cluster=devnet |
 | **Funded Demo `AgentVault` PDA** | [`C1nukVby4YQs4RU5AoqahEw2DrJCRzi8Ah6dX3EbvRCn`](https://explorer.solana.com/address/C1nukVby4YQs4RU5AoqahEw2DrJCRzi8Ah6dX3EbvRCn?cluster=devnet) |
 | **Live Web App (Vercel)** | [`https://hackaton-mu-gules.vercel.app`](https://hackaton-mu-gules.vercel.app) |
-| **Demo Video (≤ 2 min)** | `Pending pitch upload (<= 1:55 min — script in docs/DEMO_SCRIPT.md)` |
+| **Demo Video (≤ 2 min)** | [`https://youtu.be/qsp2LH6BAxs`](https://youtu.be/qsp2LH6BAxs) (`01:58` live product demo) |
 
 > **Transparency Note (Hackathon Rule & v1 Boundaries):**  
 > 100% of Ven&Pay (Rust/Anchor Solana program, Next.js `x402` gateway, universal `stdio` MCP proxy, Marketplace/Sandbox/Vault/Analytics UI, and Coco Wallet Mini App) is built from scratch during the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** using standard open-source SDKs and provider APIs (`@solana/web3.js`, `@modelcontextprotocol/sdk`, `@supabase/supabase-js`, `@pollar/react`, `@cocowallet/miniapp-sdk`, Firecrawl, ElevenLabs).  
@@ -103,7 +103,7 @@ hackaton/
 ├── PROJECT.md                # Full technical spec, design patterns, schemas & stages
 ├── AGENTS.md                 # Fast-cycle engineering rules for Antigravity & OpenCode
 ├── docs/
-│   ├── HACKATHON_TRACKS.md   # 8-track selection rationale, hackathon requirements & proof
+│   ├── HACKATHON_TRACKS.md   # Submitted track rationale (4 portal tracks + Caracas local hub) & proof
 │   ├── USER_FLOW.md          # End-to-end user flow diagram & hackathon billing boundaries
 │   ├── DEMO_SCRIPT.md        # Timed <= 2:00 demo video execution script
 │   └── DEV3PACK_CHECKLIST.md # 5-step Dev3Pack submission checklist & track mapping
@@ -123,20 +123,19 @@ hackaton/
 
 ---
 
-## Dev3Pack Hackathon Tracks (8 Selected)
+## Dev3Pack Hackathon Tracks (4 Portal Tracks + Caracas Local Hub)
 
 Full track-by-track justification, hackathon requirement mapping, and verifiable proof are documented in **[docs/HACKATHON_TRACKS.md](./docs/HACKATHON_TRACKS.md)**.
 
 | # | Track | Why Selected & Verifiable Proof |
 |---:|---|---|
-| 1 | **Solana — Best App Overall** | Custom Rust/Anchor program (`HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9`) on Devnet (`ToolRegistry`, `ProtocolConfig`, `AgentVault`, atomic 95/5 `settle_call`). |
-| 2 | **Solana — Best Agentic App** | Autonomous `HTTP 402` (`x402`) settlement inside AI harnesses via `packages/mcp-plugin` + embedded Wallet MCP App UI + on-chain `max_per_call` & scoped `delegate` guardrails. |
-| 3 | **Dev3Pack Venezuela (Local)** | Eliminates international card blocks and `$90+/mo` idle SaaS plans for Venezuelan/LATAM builders with `$1–$5` pay-per-call execution & live BCV VES quoting. |
-| 4 | **Coco Wallet (Venezuela Local)** | Companion Mini App (`apps/coco-miniapp`) built with `@cocowallet/miniapp-sdk` for Polygon USDC / Pago Móvil (Bs) credit top-ups and spend alerts (never replaces Solana core). |
-| 5 | **Pollar (Payments)** | `@pollar/react` / `@pollar/core` social login, non-custodial Solana onboarding, and live `/sandbox` `x402` signing (App `cmx0geg83002b0inu4p8qc8mw`, video `<= 2:00`). |
-| 6 | **Firecrawl (AI)** | Real pay-per-call `venpay_firecrawl_scrape` (`0.002 SOL` vs `$19/mo`) with SSRF protection, `15s` timeout, and Supabase caching. |
-| 7 | **ElevenLabs (AI)** | Real pay-per-call `venpay_elevenlabs_tts` (`0.005 SOL` vs `$22/mo`) returning playable `audio/mpeg` MP3 audio (`300`-char demo guardrail). |
-| 8 | **Supabase** | Production PostgreSQL + RLS backing single-use `x402_nonces` anti-replay, verifiable `call_receipts`, `coco_topups`, `tool_cache`, and `/analytics`. |
+| 1 | **Best App Overall on Solana** | Custom Rust/Anchor program (`HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9`) on Devnet (`ToolRegistry`, `ProtocolConfig`, `AgentVault`, atomic 95/5 `settle_call`). |
+| 2 | **Best Agentic App on Solana** | Autonomous `HTTP 402` (`x402`) settlement inside AI harnesses via `packages/mcp-plugin` + embedded Wallet MCP App UI + on-chain `max_per_call` & scoped `delegate` guardrails. |
+| 3 | **Best Solana app powered by Pollar** | `@pollar/react` / `@pollar/core` social login, non-custodial Solana onboarding, and live `/sandbox` `x402` signing (App `cmx0geg83002b0inu4p8qc8mw`, `01:58` video `<= 2:00`). |
+| 4 | **Best Solana app using Supabase** | Production PostgreSQL + RLS backing single-use `x402_nonces` anti-replay, verifiable `call_receipts`, `coco_topups`, `tool_cache`, and `/analytics`. |
+| — | **Local Hub: Build Station Caracas & Coco Wallet** | Eliminates international card blocks and `$20+/mo` per-tool SaaS plans for Venezuelan/LATAM builders via flexible single-balance execution, live BCV VES quoting, and `@cocowallet/miniapp-sdk` companion top-ups (`apps/coco-miniapp`). |
+
+> *Note:* `firecrawl_scrape` and `elevenlabs_tts` are optional catalog example providers demonstrated in `/sandbox` and `packages/mcp-plugin`, not core dependencies of Ven&Pay's protocol—so the optional Firecrawl and ElevenLabs partner tracks were intentionally left unselected on the Dev3Pack portal.
 
 ---
 
