@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { COMBINED_RETAIL_MONTHLY_USD } from "../marketplace/catalog";
 import { RefreshIcon } from "../marketplace/ui/icons";
 import {
   Alert,
@@ -160,7 +159,7 @@ export function AnalyticsDashboard() {
             <p className="mt-1 text-xs text-emerald-200/80">
               {data.totalCalls === 0
                 ? "No calls yet"
-                : `vs $${data.retailEquivalentMonthlyUsd || COMBINED_RETAIL_MONTHLY_USD}/mo`}
+                : `vs $${data.retailEquivalentMonthlyUsd}/mo (${data.byTool.length} ${data.byTool.length === 1 ? "tool" : "tools"} used)`}
             </p>
           </CardContent>
         </Card>

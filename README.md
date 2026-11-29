@@ -211,11 +211,15 @@ pnpm typecheck && pnpm test && pnpm build
 
 ## Roadmap & Coming Soon
 
-- **Phase 1 (Hackathon MVP — Live):** Solana Devnet Anchor Vault & Registry, x402 Gateway with Firecrawl + ElevenLabs + Solana Audit, Antigravity & OpenCode plugin, Pollar onboarding, Supabase analytics, Live Judge Sandbox, and Coco Wallet Top-Up Mini App.
-- **Phase 2 (Coming Soon — Post-Hackathon):**
-  - **Open Community MCP Publishing ("Publish Your MCP"):** Self-serve provider onboarding gated by automated security sandboxing, schema validation, and stake-slashing audits (intentionally deferred from the 36-hour sprint so only verified, safe tools are exposed in v1).
+Ven&Pay's long-term goal is simple: **let developers allocate a small budget so their AI agents pay strictly per tool call**—building real prototypes beyond free-tier caps before ever deciding whether to pay for a full monthly subscription (see [docs/USER_FLOW.md](./docs/USER_FLOW.md)).
+
+- **Phase 1 (Hackathon MVP — Live):** Solana Devnet Anchor Vault & Registry, x402 Gateway with Firecrawl + ElevenLabs + Solana Audit, Antigravity & OpenCode plugin (with embedded wallet UI), Pollar onboarding, Supabase analytics, Live Judge Sandbox, and Coco Wallet Top-Up Mini App.
+- **Phase 2 & Beyond (Post-Hackathon Projection):**
+  - **Per-Tool Pricing Inside Each MCP Server:** Independent on-chain `ToolRegistry` pricing per individual MCP tool so lightweight reads and heavy generation actions inside the same server are billed fairly.
+  - **Open Community MCP Publishing ("Publish Your MCP"):** Self-serve onboarding for many more MCP servers across design, data, and dev tooling, gated by automated SSRF/schema sandboxing and stake-slashing audits.
   - **Mainnet USDC Settlement & Cross-Chain Auto-Bridging:** Production SPL USDC settlement with automatic Polygon/Coco -> Solana liquidity routing.
   - **Expanded SaaS Catalog:** Live metered execution for `Figma`, `Framer`, `Recraft`, `Spline`, `Linear`, and `GitHub Pro` connectors funded by Mainnet USDC settlement.
+  - **Deeper Analytics & Polished Setup UX:** Granular telemetry broken down **per call, per chat session, and per harness**, paired with even cleaner 1-click IDE setup and embedded wallet controls.
 
 ---
 

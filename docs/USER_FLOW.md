@@ -70,6 +70,19 @@ Ven&Pay does **not** pretend unconfigured external tools are live. Every capabil
 
 ---
 
+## Product Vision & Post-Hackathon Projection
+
+Ven&Pay is built around one core goal: **give developers the freedom to pay only for what their agents actually use.** With a small pre-allocated budget (`$1–$5`), builders can move beyond limited free tiers to test a tool meaningfully—or even ship a complete starter prototype or one-off build—and only commit to a full monthly vendor subscription afterward if the workflow truly earns it.
+
+Beyond the Dev3Pack Hackathon `v1` slice, the production roadmap scales along four axes:
+
+- **Granular Per-Tool Pricing Inside Each MCP Server:** An MCP server often bundles operations of very different cost and value. Every individual tool (`ToolRegistry` PDA) carries its own independent price so lightweight reads/audits cost fractions of a cent while heavier AI synthesis, rendering, or export calls are metered separately.
+- **Expanded Multi-MCP Ecosystem:** Adding verified third-party and community MCP servers across design, engineering, data, and AI media once Mainnet SPL USDC settlement, automated SSRF/schema sandboxing, and provider stake-slashing ship.
+- **Deeper Analytics (Per Call, Per Chat & Per Harness):** Extending `/analytics` and embedded wallet telemetry beyond aggregate totals to break down exact cost, tool mix, latency, and ROI **per individual call, per chat/conversation session, per IDE harness, and across custom time windows**.
+- **More Optimal & Aesthetic Setup UX:** Further streamlining onboarding with 1-click MCP configuration, smoother vault funding flows, and cleaner embedded wallet interfaces across both web dashboards and AI coding IDEs.
+
+---
+
 ## 2-Minute Reviewer Checklist
 
 - [ ] **Inspect On-Chain Core:** Open Program ID [`HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9`](https://explorer.solana.com/address/HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9?cluster=devnet) and verified `settle_call` TX [`QCrwRd...yyx8`](https://explorer.solana.com/tx/QCrwRdA7cHQPLBdu6cvvEEZ4p8ZSE611r8rtYUfLxmgWjALScH1QySfwqpYm8na6TaFmE9ytt7z4sNDveyyx8?cluster=devnet) on Solana Explorer.

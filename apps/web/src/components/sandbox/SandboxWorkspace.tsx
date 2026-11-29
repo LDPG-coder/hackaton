@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  COMBINED_RETAIL_MONTHLY_USD,
   CURATED_TOOLS,
   LAMPORTS_PER_SOL,
   isCuratedToolSlug,
@@ -1212,8 +1211,10 @@ export function SandboxWorkspace({ initialTool }: { initialTool?: string }) {
                       {gatewayResult
                         ? `Paid $${gatewayResult.payment.estimatedUsd.toFixed(
                             3
-                          )} vs $${gatewayResult.payment.retailMonthlyUsd}/mo tool subscription (or $${COMBINED_RETAIL_MONTHLY_USD}/mo combined SaaS bundle).`
-                        : `Avoid $${COMBINED_RETAIL_MONTHLY_USD}/mo in fixed SaaS subscriptions by settling per call.`}
+                          )} vs $${gatewayResult.payment.retailMonthlyUsd}/mo ${selectedSpec.name} plan.`
+                        : `Pay $${selectedSpec.estimatedUsd.toFixed(
+                            3
+                          )}/call instead of a $${selectedSpec.retailMonthlyUsd}/mo ${selectedSpec.name} plan.`}
                     </p>
                   </div>
                 </div>
@@ -1221,8 +1222,8 @@ export function SandboxWorkspace({ initialTool }: { initialTool?: string }) {
                 <div className="text-right">
                   <p className="font-mono text-lg font-bold tabular-nums text-white">
                     {gatewayResult
-                      ? `$${gatewayResult.payment.savedVsMonthlyUsd.toFixed(3)} saved`
-                      : `Up to $${COMBINED_RETAIL_MONTHLY_USD}/mo saved`}
+                      ? `$${gatewayResult.payment.savedVsMonthlyUsd.toFixed(2)} vs 1-mo plan`
+                      : `vs $${selectedSpec.retailMonthlyUsd}/mo plan`}
                   </p>
                   <p className="text-[11px] text-emerald-300">
                     Session: {sessionCalls} calls · ${sessionSpentUsd.toFixed(3)} total spent
