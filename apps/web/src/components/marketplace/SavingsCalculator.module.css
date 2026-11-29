@@ -1,0 +1,65 @@
+.chipLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 44px;
+  cursor: pointer;
+}
+
+.checkbox {
+  --checkbox-size: 1.125em;
+  --checkbox-icon-size: 0.7em;
+  --icon-check: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'></polyline></svg>");
+
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  inline-size: var(--checkbox-size);
+  aspect-ratio: 1;
+  margin: 0;
+  border: 2px solid #52525b;
+  border-radius: 0.25rem;
+  background-color: #09090b;
+  cursor: pointer;
+}
+
+.checkbox::before {
+  content: "";
+  inline-size: var(--checkbox-icon-size);
+  aspect-ratio: 1;
+  background-color: #052e16;
+  mask: var(--icon-check) no-repeat center / contain;
+  scale: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .checkbox::before {
+    transition: scale 140ms ease;
+  }
+}
+
+.checkbox:checked {
+  border-color: #10b981;
+  background-color: #10b981;
+}
+
+.checkbox:checked::before {
+  scale: 1;
+}
+
+@media (forced-colors: active) {
+  .checkbox::before {
+    background-color: CanvasText;
+  }
+}
+
+.checkbox:focus-visible {
+  outline: 2px solid #34d399;
+  outline-offset: 2px;
+}
+
+.checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

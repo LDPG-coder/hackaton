@@ -5,6 +5,7 @@ import { HarnessQuickstartTabs } from "../components/marketplace/HarnessQuicksta
 import { MarketplaceNav } from "../components/marketplace/MarketplaceNav";
 import { SavingsCalculator } from "../components/marketplace/SavingsCalculator";
 import { VerifiedToolsGrid } from "../components/marketplace/VerifiedToolsGrid";
+import calculatorStyles from "../components/marketplace/SavingsCalculator.module.css";
 import disclosureStyles from "../components/marketplace/disclosure.module.css";
 import { ZapIcon } from "../components/marketplace/ui/icons";
 import { buttonClasses } from "../components/marketplace/ui/primitives";
@@ -16,7 +17,7 @@ const VALUE_STEPS = [
   },
   {
     step: "2. Ship one-off ideas",
-    copy: "Use voice, scraping, or design tools once—never pay monthly.",
+    copy: "Use voice, scraping, or design tools once—no monthly lock-in.",
   },
   {
     step: "3. Scoped Solana wallet",
@@ -47,7 +48,7 @@ export default function HomePage() {
 
             <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-5xl [text-wrap:balance]">
               Build once. Test for real.{" "}
-              <span className="text-zinc-400">Never subscribe.</span>
+              <span className="text-zinc-400">Free from subscriptions.</span>
             </h1>
 
             <p className="mt-4 text-base leading-relaxed text-zinc-400 [text-wrap:pretty]">
@@ -84,7 +85,10 @@ export default function HomePage() {
         <VerifiedToolsGrid />
 
         {/* Single-Row Savings Bar */}
-        <SavingsCalculator />
+        <SavingsCalculator
+          chipLabelClassName={calculatorStyles.chipLabel}
+          checkboxClassName={calculatorStyles.checkbox}
+        />
 
         {/* Paid Design & One-Off MCPs Showcase (Coming Soon) */}
         <ComingSoonSection />
