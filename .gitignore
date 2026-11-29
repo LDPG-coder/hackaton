@@ -31,3 +31,8 @@ npm-debug.log*
 pnpm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Local pitch assets & agent scratch
+.atl/
+pitch-assets/
+UX_UI_AUDIT_REPORT.md
