@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { COMBINED_RETAIL_MONTHLY_USD, LAMPORTS_PER_SOL } from "@venpay/shared";
+import {
+  sanitizeReceiptForAnalytics,
+  sanitizeTopUpForPublicApi,
+} from "@/lib/analytics-privacy";
 import { getVenPayGatewayRuntime } from "@/lib/x402/gateway-runtime";
 
 export const dynamic = "force-dynamic";
@@ -75,10 +79,16 @@ export async function GET(request: Request) {
           : 0;
     const estimatedSavingsUsd = Math.max(0, retailEquivalentMonthlyUsd - totalSpentUsd);
     const totalCocoTopUpsUsd = topUps.reduce((sum, item) => sum + item.amountUsd, 0);
+    const walletScoped = Boolean(walletFilter);
+    const publicReceipts = receipts.map((r) =>
+      sanitizeReceiptForAnalytics(r, { walletScoped })
+    );
+    const publicTopUps = topUps.map(sanitizeTopUpForPublicApi);
 
     return NextResponse.json(
       {
         backend: runtime.repositories.backend,
+        scope: walletScoped ? "wallet" : "global",
         programId: runtime.programId,
         totalCalls: receipts.length,
         totalSpentLamports,
@@ -89,8 +99,8 @@ export async function GET(request: Request) {
         totalCocoTopUpsUsd,
         byTool,
         byHarness,
-        receipts,
-        topUps,
+        receipts: publicReceipts,
+        topUps: publicTopUps,
       },
       {
         status: 200,

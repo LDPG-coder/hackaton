@@ -4,6 +4,12 @@ import { DEVNET_BURNER_STORAGE_KEY } from "@/lib/adapters/devnet-burner";
 const BASE58_PUBKEY_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 export type AnalyticsScope = "all" | "my_wallet" | "custom";
+export type WalletSource = "Pollar" | "Wallet" | "Burner";
+
+export interface DetectedWallet {
+  address: string;
+  source: WalletSource;
+}
 
 /** Validates whether a trimmed string is a canonical Solana base58 public key. */
 export function isValidSolanaAddress(value: string): boolean {
@@ -30,14 +36,36 @@ export function buildAnalyticsApiUrl(wallet?: string): string {
   return trimmed ? `/api/analytics?wallet=${encodeURIComponent(trimmed)}` : "/api/analytics";
 }
 
-/** Resolves which scope pill is active based on the active filter and detected local wallet. */
+/** Filters invalid Solana addresses and deduplicates detected local wallets preserving priority order. */
+export function dedupeDetectedWallets(
+  wallets: readonly DetectedWallet[]
+): DetectedWallet[] {
+  const seen = new Set<string>();
+  const result: DetectedWallet[] = [];
+
+  for (const entry of wallets) {
+    const address = entry.address.trim();
+    if (!isValidSolanaAddress(address) || seen.has(address)) continue;
+    seen.add(address);
+    result.push({ address, source: entry.source });
+  }
+
+  return result;
+}
+
+/** Resolves which scope pill is active based on the active filter and detected local wallet(s). */
 export function resolveAnalyticsScope(
   activeWallet: string,
-  detectedWallet: string | null
+  detectedWallets: string | readonly string[] | null
 ): AnalyticsScope {
   const trimmed = activeWallet.trim();
   if (!trimmed) return "all";
-  if (detectedWallet && detectedWallet.trim() === trimmed) return "my_wallet";
+  if (typeof detectedWallets === "string") {
+    return detectedWallets.trim() === trimmed ? "my_wallet" : "custom";
+  }
+  if (detectedWallets && detectedWallets.some((addr) => addr.trim() === trimmed)) {
+    return "my_wallet";
+  }
   return "custom";
 }
 

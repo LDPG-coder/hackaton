@@ -38,11 +38,35 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export class SolanaDevnetTxVerifier implements SolanaTxVerifier {
-  private readonly connection: Connection;
+export interface SolanaTxLookupResult {
+  meta: {
+    err: unknown;
+    preBalances: number[];
+    postBalances: number[];
+    logMessages?: string[] | null;
+  } | null;
+  transaction: {
+    message: {
+      getAccountKeys(): { staticAccountKeys: PublicKey[] };
+    };
+  };
+}
 
-  constructor(rpcUrl: string = DEFAULT_SOLANA_DEVNET_RPC) {
-    this.connection = new Connection(rpcUrl, "confirmed");
+export interface SolanaTransactionReader {
+  getTransaction(
+    signature: string,
+    rawConfig?: { commitment?: "confirmed" | "finalized"; maxSupportedTransactionVersion?: number }
+  ): Promise<SolanaTxLookupResult | null>;
+}
+
+export class SolanaDevnetTxVerifier implements SolanaTxVerifier {
+  private readonly connection: SolanaTransactionReader;
+
+  constructor(
+    rpcUrl: string = DEFAULT_SOLANA_DEVNET_RPC,
+    connection?: SolanaTransactionReader
+  ) {
+    this.connection = connection ?? new Connection(rpcUrl, "confirmed");
   }
 
   async verify(params: VerifyPaymentParams): Promise<VerifyPaymentResult> {
@@ -156,6 +180,26 @@ export class SolanaDevnetTxVerifier implements SolanaTxVerifier {
       anchorParsed.nonce === params.nonce &&
       anchorParsed.amountLamports >= params.expectedAmountLamports
     ) {
+      let expectedVaultPda: PublicKey;
+      try {
+        [expectedVaultPda] = deriveVaultPda(
+          new PublicKey(params.programId),
+          new PublicKey(params.vaultOwner)
+        );
+      } catch {
+        return {
+          valid: false,
+          reason: "Invalid Solana public key in programId or vaultOwner.",
+        };
+      }
+
+      if (anchorParsed.vault !== expectedVaultPda.toBase58()) {
+        return {
+          valid: false,
+          reason: `Vault PDA mismatch: expected ${expectedVaultPda.toBase58()}, got ${anchorParsed.vault}.`,
+        };
+      }
+
       return {
         valid: true,
         verifiedAmountLamports: anchorParsed.amountLamports,
@@ -180,6 +224,15 @@ export class SolanaDevnetTxVerifier implements SolanaTxVerifier {
     }
 
     const accountKeys = tx.transaction.message.getAccountKeys().staticAccountKeys;
+    const feePayer = accountKeys[0]?.toBase58();
+    // Devnet Burner signs as transaction fee payer; Pollar Embedded settles through
+    // an ephemeral funded sessionSigner while reporting the Pollar address as vaultOwner.
+    if (params.mode === "sandbox_demo" && feePayer !== params.vaultOwner) {
+      return {
+        valid: false,
+        reason: `Sandbox payer mismatch: expected fee payer ${params.vaultOwner}, got ${feePayer ?? "unknown"}.`,
+      };
+    }
     const recipientIndex = accountKeys.findIndex(
       (k) => k.toBase58() === expectedRecipient
     );

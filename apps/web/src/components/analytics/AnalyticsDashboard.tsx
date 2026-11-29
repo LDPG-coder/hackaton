@@ -24,21 +24,18 @@ import {
 } from "./types";
 import {
   buildAnalyticsApiUrl,
+  dedupeDetectedWallets,
   isValidSolanaAddress,
   normalizeWalletQueryParam,
   readStoredBurnerAddress,
   resolveAnalyticsScope,
+  type DetectedWallet,
 } from "./wallet-filter";
 
 type LoadState =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "ready"; data: NormalizedAnalyticsData };
-
-interface DetectedWallet {
-  address: string;
-  source: "Pollar" | "Wallet" | "Burner";
-}
 
 interface AnalyticsDashboardProps {
   initialWallet?: string;
@@ -49,17 +46,24 @@ interface InjectedSolanaProvider {
   publicKey?: { toBase58?: () => string };
 }
 
-function readConnectedExtensionAddress(): string | null {
-  if (typeof window === "undefined") return null;
+function readConnectedExtensionAddresses(): DetectedWallet[] {
+  if (typeof window === "undefined") return [];
   const win = window as Window & {
     phantom?: { solana?: InjectedSolanaProvider };
     solana?: InjectedSolanaProvider;
     solflare?: InjectedSolanaProvider;
   };
-  const provider = win.phantom?.solana ?? win.solana ?? win.solflare ?? null;
-  if (!provider?.isConnected || !provider.publicKey?.toBase58) return null;
-  const candidate = provider.publicKey.toBase58();
-  return isValidSolanaAddress(candidate) ? candidate : null;
+  const providers = [win.phantom?.solana, win.solana, win.solflare];
+  const detected: DetectedWallet[] = [];
+  for (const provider of providers) {
+    if (provider?.isConnected && provider.publicKey?.toBase58) {
+      const candidate = provider.publicKey.toBase58();
+      if (isValidSolanaAddress(candidate)) {
+        detected.push({ address: candidate, source: "Wallet" });
+      }
+    }
+  }
+  return detected;
 }
 
 export function AnalyticsDashboard({ initialWallet = "" }: AnalyticsDashboardProps) {
@@ -69,7 +73,7 @@ export function AnalyticsDashboard({ initialWallet = "" }: AnalyticsDashboardPro
   const [activeWallet, setActiveWallet] = useState<string>(initialNormalized);
   const [walletInput, setWalletInput] = useState<string>(initialNormalized);
   const [walletError, setWalletError] = useState<string | null>(null);
-  const [detectedWallet, setDetectedWallet] = useState<DetectedWallet | null>(null);
+  const [detectedWallets, setDetectedWallets] = useState<DetectedWallet[]>([]);
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -79,7 +83,7 @@ export function AnalyticsDashboard({ initialWallet = "" }: AnalyticsDashboardPro
   const walletErrorId = useId();
 
   useEffect(() => {
-    let nextDetected: DetectedWallet | null = null;
+    const candidates: DetectedWallet[] = [];
     const rpcUrl = process.env.NEXT_PUBLIC_SOLANA_RPC_URL?.trim() || DEFAULT_SOLANA_DEVNET_RPC_URL;
 
     if (pollar?.isAuthenticated) {
@@ -88,29 +92,24 @@ export function AnalyticsDashboard({ initialWallet = "" }: AnalyticsDashboardPro
           client: pollar.getClient(),
           rpcUrl,
         }).getWalletInfo();
-        if (info?.address && isValidSolanaAddress(info.address)) {
-          nextDetected = { address: info.address, source: "Pollar" };
+        if (info?.address) {
+          candidates.push({ address: info.address, source: "Pollar" });
         }
       } catch {
-        // Ignore uninitialized Pollar client and fall back to passive local checks
+        // Ignore uninitialized Pollar client and keep checking passive local wallets
       }
     }
 
-    if (!nextDetected) {
-      const extensionAddr = readConnectedExtensionAddress();
-      if (extensionAddr) {
-        nextDetected = { address: extensionAddr, source: "Wallet" };
-      }
-    }
+    candidates.push(...readConnectedExtensionAddresses());
 
-    if (!nextDetected && typeof window !== "undefined") {
+    if (typeof window !== "undefined") {
       const burnerAddr = readStoredBurnerAddress(window.localStorage);
       if (burnerAddr) {
-        nextDetected = { address: burnerAddr, source: "Burner" };
+        candidates.push({ address: burnerAddr, source: "Burner" });
       }
     }
 
-    setDetectedWallet(nextDetected);
+    setDetectedWallets(dedupeDetectedWallets(candidates));
   }, [pollar]);
 
   const loadAnalytics = useCallback(async (wallet: string, signal?: AbortSignal) => {
@@ -204,7 +203,10 @@ export function AnalyticsDashboard({ initialWallet = "" }: AnalyticsDashboardPro
     applyWalletFilter(trimmed);
   };
 
-  const scope = resolveAnalyticsScope(activeWallet, detectedWallet?.address ?? null);
+  const scope = resolveAnalyticsScope(
+    activeWallet,
+    detectedWallets.map((w) => w.address)
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -249,20 +251,28 @@ export function AnalyticsDashboard({ initialWallet = "" }: AnalyticsDashboardPro
               All Devnet
             </button>
 
-            {detectedWallet ? (
-              <button
-                type="button"
-                aria-pressed={scope === "my_wallet"}
-                onClick={() => applyWalletFilter(detectedWallet.address)}
-                className={`min-h-[44px] rounded-xl border px-3.5 py-2 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
-                  scope === "my_wallet"
-                    ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
-                    : "border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700 hover:text-white"
-                }`}
-              >
-                My Wallet ({truncateMiddle(detectedWallet.address)}) · {detectedWallet.source}
-              </button>
-            ) : null}
+            {detectedWallets.map((wallet) => {
+              const selected = activeWallet === wallet.address;
+              const pillLabel =
+                detectedWallets.length === 1
+                  ? `My Wallet (${truncateMiddle(wallet.address)}) · ${wallet.source}`
+                  : `${wallet.source} (${truncateMiddle(wallet.address)})`;
+              return (
+                <button
+                  key={wallet.address}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => applyWalletFilter(wallet.address)}
+                  className={`min-h-[44px] rounded-xl border px-3.5 py-2 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
+                    selected
+                      ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
+                      : "border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700 hover:text-white"
+                  }`}
+                >
+                  {pillLabel}
+                </button>
+              );
+            })}
           </div>
 
           <form
@@ -325,8 +335,8 @@ export function AnalyticsDashboard({ initialWallet = "" }: AnalyticsDashboardPro
             ) : (
               <p id={walletHintId} role="status" aria-live="polite" className="text-xs text-zinc-400">
                 {activeWallet
-                  ? `Showing activity for ${truncateMiddle(activeWallet)}.`
-                  : "Viewing all public Devnet activity. Filter by wallet above."}
+                  ? `Showing full Devnet receipts for ${truncateMiddle(activeWallet)}.`
+                  : "Public Devnet feed — prompt details hidden globally. Filter by wallet to inspect full receipts."}
               </p>
             )}
           </form>

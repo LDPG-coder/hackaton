@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Keypair } from "@solana/web3.js";
-import { X402ChallengeSchema } from "@venpay/shared";
+import { Keypair, PublicKey } from "@solana/web3.js";
+import { X402ChallengeSchema, deriveVaultPda } from "@venpay/shared";
 import { createDefaultToolProviderRegistry } from "../providers/registry";
 import { createInMemoryRepositories } from "../repositories";
 import { X402GatewayPipeline } from "./pipeline";
-import type { SolanaTxVerifier, VerifyPaymentParams } from "./solana-verifier";
+import {
+  SolanaDevnetTxVerifier,
+  type SolanaTxVerifier,
+  type SolanaTransactionReader,
+  type VerifyPaymentParams,
+} from "./solana-verifier";
 
 const TEST_PROGRAM_ID = "HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9";
 
@@ -181,4 +186,126 @@ test("x402 pipeline blocks SSRF inputs before charging and rejects failed on-cha
   assert.equal(failedPayRes.status, 403);
   assert.equal(failedPayRes.body.error, "PAYMENT_VERIFICATION_FAILED");
   assert.equal(getUpstreamInvocations(), 0);
+});
+
+function createStubTxReader(params: {
+  staticAccountKeys: PublicKey[];
+  preBalances: number[];
+  postBalances: number[];
+  logMessages: string[];
+}): SolanaTransactionReader {
+  return {
+    async getTransaction() {
+      return {
+        meta: {
+          err: null,
+          preBalances: params.preBalances,
+          postBalances: params.postBalances,
+          logMessages: params.logMessages,
+        },
+        transaction: {
+          message: {
+            getAccountKeys: () => ({
+              staticAccountKeys: params.staticAccountKeys,
+            }),
+          },
+        },
+      };
+    },
+  };
+}
+
+test("SolanaDevnetTxVerifier enforces feePayer===vaultOwner for sandbox_demo while allowing sessionSigner for direct_pay", async () => {
+  const realBurner = Keypair.generate().publicKey;
+  const spoofedOwner = Keypair.generate().publicKey;
+  const pollarOwner = Keypair.generate().publicKey;
+  const sessionSigner = Keypair.generate().publicKey;
+  const recipient = Keypair.generate().publicKey;
+  const nonce = "vp_nonce_payer_check";
+
+  const burnerReader = createStubTxReader({
+    staticAccountKeys: [realBurner, recipient],
+    preBalances: [10_000_000, 0],
+    postBalances: [7_995_000, 2_000_000],
+    logMessages: [`Program log: venpay:x402:${nonce}`],
+  });
+  const burnerVerifier = new SolanaDevnetTxVerifier(undefined, burnerReader);
+
+  const spoofedRes = await burnerVerifier.verify({
+    signature: "5xK9vM2nQ7pL8rT3wY6zA1bC4dE7fG2hJ9kM3nP6qR8sT1uV4wX",
+    programId: TEST_PROGRAM_ID,
+    toolSlug: "firecrawl_scrape",
+    nonce,
+    expectedAmountLamports: 2_000_000,
+    vaultOwner: spoofedOwner.toBase58(),
+    mode: "sandbox_demo",
+    providerAddress: recipient.toBase58(),
+  });
+  assert.equal(spoofedRes.valid, false);
+  assert.match(spoofedRes.reason ?? "", /Sandbox payer mismatch/);
+
+  const validBurnerRes = await burnerVerifier.verify({
+    signature: "5xK9vM2nQ7pL8rT3wY6zA1bC4dE7fG2hJ9kM3nP6qR8sT1uV4wX",
+    programId: TEST_PROGRAM_ID,
+    toolSlug: "firecrawl_scrape",
+    nonce,
+    expectedAmountLamports: 2_000_000,
+    vaultOwner: realBurner.toBase58(),
+    mode: "sandbox_demo",
+    providerAddress: recipient.toBase58(),
+  });
+  assert.equal(validBurnerRes.valid, true);
+  assert.equal(validBurnerRes.verifiedAmountLamports, 2_000_000);
+
+  const pollarReader = createStubTxReader({
+    staticAccountKeys: [sessionSigner, recipient],
+    preBalances: [10_000_000, 0],
+    postBalances: [7_995_000, 2_000_000],
+    logMessages: [`Program log: venpay:x402:${nonce}`],
+  });
+  const pollarVerifier = new SolanaDevnetTxVerifier(undefined, pollarReader);
+
+  const directPayRes = await pollarVerifier.verify({
+    signature: "5xK9vM2nQ7pL8rT3wY6zA1bC4dE7fG2hJ9kM3nP6qR8sT1uV4wX",
+    programId: TEST_PROGRAM_ID,
+    toolSlug: "firecrawl_scrape",
+    nonce,
+    expectedAmountLamports: 2_000_000,
+    vaultOwner: pollarOwner.toBase58(),
+    mode: "direct_pay",
+    providerAddress: recipient.toBase58(),
+  });
+  assert.equal(directPayRes.valid, true);
+  assert.equal(directPayRes.verifiedAmountLamports, 2_000_000);
+});
+
+test("SolanaDevnetTxVerifier secondary Anchor log fallback verifies vault PDA ownership", async () => {
+  const realOwner = Keypair.generate().publicKey;
+  const spoofedOwner = Keypair.generate().publicKey;
+  const [realVaultPda] = deriveVaultPda(new PublicKey(TEST_PROGRAM_ID), realOwner);
+  const nonce = "vp_anchor_fallback_1";
+
+  const anchorReader = createStubTxReader({
+    staticAccountKeys: [realOwner],
+    preBalances: [10_000_000],
+    postBalances: [8_000_000],
+    logMessages: [
+      `Program ${TEST_PROGRAM_ID} invoke [1]`,
+      `Program log: VENPAY_SETTLE|tool=firecrawl_scrape|vault=${realVaultPda.toBase58()}|amount=2000000|fee=100000|nonce=${nonce}`,
+      `Program ${TEST_PROGRAM_ID} success`,
+    ],
+  });
+  const verifier = new SolanaDevnetTxVerifier(undefined, anchorReader);
+
+  const mismatched = await verifier.verify({
+    signature: "5xK9vM2nQ7pL8rT3wY6zA1bC4dE7fG2hJ9kM3nP6qR8sT1uV4wX",
+    programId: TEST_PROGRAM_ID,
+    toolSlug: "firecrawl_scrape",
+    nonce,
+    expectedAmountLamports: 2_000_000,
+    vaultOwner: spoofedOwner.toBase58(),
+    mode: "sandbox_demo",
+  });
+  assert.equal(mismatched.valid, false);
+  assert.match(mismatched.reason ?? "", /Vault PDA mismatch/);
 });

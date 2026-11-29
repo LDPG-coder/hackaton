@@ -4,6 +4,7 @@ import {
   CocoTopUpRequestSchema,
   buildSolanaExplorerTxUrl,
 } from "@venpay/shared";
+import { sanitizeTopUpForPublicApi } from "@/lib/analytics-privacy";
 import { getVenPayGatewayRuntime } from "@/lib/x402/gateway-runtime";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,9 @@ export async function OPTIONS() {
 // Devnet bridge credit rate for demo UX: 0.01 SOL per $1 USD topped up in Coco Wallet (capped at 0.1 SOL/top-up)
 const LAMPORTS_PER_USD_DEVNET = 10_000_000;
 const MAX_DEVNET_CREDIT_LAMPORTS = 100_000_000;
+const RELAYER_COOLDOWN_MS = 60_000;
+
+const lastCreditedByOwner = new Map<string, number>();
 
 function parseSecretKey(raw: string): Uint8Array | null {
   const trimmed = raw.trim();
@@ -40,11 +44,25 @@ function parseSecretKey(raw: string): Uint8Array | null {
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const owner = searchParams.get("solanaVaultOwner")?.trim() || undefined;
+  const rawOwner = searchParams.get("solanaVaultOwner")?.trim() ?? "";
+  let normalizedOwner: string;
+  try {
+    if (!rawOwner) throw new Error("Missing solanaVaultOwner");
+    normalizedOwner = new PublicKey(rawOwner).toBase58();
+  } catch {
+    return NextResponse.json(
+      {
+        error: "INVALID_SOLANA_ADDRESS",
+        message: "Query parameter solanaVaultOwner must be a valid Base58 Solana public key.",
+      },
+      { status: 400, headers: CORS_HEADERS }
+    );
+  }
+
   const runtime = getVenPayGatewayRuntime();
-  const topUps = await runtime.repositories.topUps.listRecent(30, owner);
+  const topUps = await runtime.repositories.topUps.listRecent(30, normalizedOwner);
   return NextResponse.json(
-    { topUps },
+    { topUps: topUps.map(sanitizeTopUpForPublicApi) },
     { status: 200, headers: { ...CORS_HEADERS, "Cache-Control": "no-store" } }
   );
 }
@@ -114,21 +132,28 @@ export async function POST(request: Request) {
 
   const relayerBytes = parseSecretKey(process.env.VENPAY_DEMO_FAUCET_SECRET_KEY ?? "");
   if (relayerBytes) {
-    try {
-      const relayer = Keypair.fromSecretKey(relayerBytes);
-      const connection = new Connection(runtime.rpcUrl, "confirmed");
-      const tx = new Transaction().add(
-        SystemProgram.transfer({
-          fromPubkey: relayer.publicKey,
-          toPubkey: new PublicKey(payload.solanaVaultOwner),
-          lamports: creditLamports,
-        })
-      );
-      devnetCreditTx = await sendAndConfirmTransaction(connection, tx, [relayer], {
-        commitment: "confirmed",
-      });
-    } catch {
+    const now = Date.now();
+    const lastCreditedAt = lastCreditedByOwner.get(payload.solanaVaultOwner) ?? 0;
+    if (now - lastCreditedAt < RELAYER_COOLDOWN_MS) {
       status = "pending";
+    } else {
+      try {
+        const relayer = Keypair.fromSecretKey(relayerBytes);
+        const connection = new Connection(runtime.rpcUrl, "confirmed");
+        const tx = new Transaction().add(
+          SystemProgram.transfer({
+            fromPubkey: relayer.publicKey,
+            toPubkey: new PublicKey(payload.solanaVaultOwner),
+            lamports: creditLamports,
+          })
+        );
+        devnetCreditTx = await sendAndConfirmTransaction(connection, tx, [relayer], {
+          commitment: "confirmed",
+        });
+        lastCreditedByOwner.set(payload.solanaVaultOwner, now);
+      } catch {
+        status = "pending";
+      }
     }
   }
 

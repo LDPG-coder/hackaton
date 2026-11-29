@@ -4,6 +4,7 @@ import { Keypair } from "@solana/web3.js";
 import { DEVNET_BURNER_STORAGE_KEY } from "@/lib/adapters/devnet-burner";
 import {
   buildAnalyticsApiUrl,
+  dedupeDetectedWallets,
   isValidSolanaAddress,
   normalizeWalletQueryParam,
   readStoredBurnerAddress,
@@ -40,13 +41,32 @@ test("buildAnalyticsApiUrl encodes non-empty wallets and omits parameter when bl
   );
 });
 
-test("resolveAnalyticsScope distinguishes all, my_wallet, and custom filters", () => {
+test("resolveAnalyticsScope distinguishes all, my_wallet (single or multi), and custom filters", () => {
   const mine = "C1nukVby4YQs4RU5AoqahEw2DrJCRzi8Ah6dX3EbvRCn";
+  const burner = Keypair.generate().publicKey.toBase58();
   const other = "HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9";
   assert.equal(resolveAnalyticsScope("", mine), "all");
   assert.equal(resolveAnalyticsScope(mine, mine), "my_wallet");
-  assert.equal(resolveAnalyticsScope(other, mine), "custom");
+  assert.equal(resolveAnalyticsScope(burner, [mine, burner]), "my_wallet");
+  assert.equal(resolveAnalyticsScope(other, [mine, burner]), "custom");
   assert.equal(resolveAnalyticsScope(other, null), "custom");
+});
+
+test("dedupeDetectedWallets trims valid addresses, drops invalid entries, and preserves first source", () => {
+  const pollar = "C1nukVby4YQs4RU5AoqahEw2DrJCRzi8Ah6dX3EbvRCn";
+  const burner = Keypair.generate().publicKey.toBase58();
+
+  const deduped = dedupeDetectedWallets([
+    { address: `  ${pollar} `, source: "Pollar" },
+    { address: pollar, source: "Wallet" },
+    { address: "invalid-address", source: "Wallet" },
+    { address: burner, source: "Burner" },
+  ]);
+
+  assert.deepEqual(deduped, [
+    { address: pollar, source: "Pollar" },
+    { address: burner, source: "Burner" },
+  ]);
 });
 
 test("readStoredBurnerAddress reads existing keypair read-only and ignores invalid/empty storage", () => {
