@@ -52,8 +52,8 @@ export default function HomePage() {
             </h1>
 
             <p className="mt-4 text-base leading-relaxed text-zinc-400 [text-wrap:pretty]">
-              Free tiers fall short, and monthly plans lock you in. Load a few dollars and run real
-              AI &amp; design tools per call.
+              Free tiers fall short, and monthly plans lock you in. Load one balance and spend it
+              across as many paid MCPs as you want, in whatever mix you need.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -67,7 +67,7 @@ export default function HomePage() {
             <div className="mt-8 flex flex-wrap gap-8 border-t border-zinc-800/80 pt-5">
               <div>
                 <p className="font-mono text-lg font-bold tabular-nums text-white">$1–$5</p>
-                <p className="text-xs text-zinc-500">to test or ship an idea</p>
+                <p className="text-xs text-zinc-500">split freely across any paid MCP</p>
               </div>
               <div>
                 <p className="font-mono text-lg font-bold tabular-nums text-white">$0.002–$0.01</p>
