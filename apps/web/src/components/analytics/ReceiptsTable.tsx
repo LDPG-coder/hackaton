@@ -9,6 +9,7 @@ import { truncateMiddle, type AnalyticsHarness, type CallReceiptRecord } from ".
 
 interface ReceiptsTableProps {
   receipts: CallReceiptRecord[];
+  activeWallet?: string;
 }
 
 const HARNESS_FILTERS: ReadonlyArray<"all" | AnalyticsHarness> = [
@@ -31,7 +32,7 @@ function formatTimestamp(iso: string): string {
   });
 }
 
-export function ReceiptsTable({ receipts }: ReceiptsTableProps) {
+export function ReceiptsTable({ receipts, activeWallet }: ReceiptsTableProps) {
   const [harnessFilter, setHarnessFilter] = useState<"all" | AnalyticsHarness>("all");
 
   const filtered =
@@ -77,7 +78,9 @@ export function ReceiptsTable({ receipts }: ReceiptsTableProps) {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 text-sm text-zinc-400">
           <span>
             {receipts.length === 0
-              ? "No paid calls yet. Run a test in Sandbox to see on-chain receipts."
+              ? activeWallet
+                ? "No paid calls recorded for this wallet yet."
+                : "No paid calls yet. Run a test in Sandbox to see on-chain receipts."
               : `No receipts matched "${harnessFilter}".`}
           </span>
           {receipts.length === 0 ? (

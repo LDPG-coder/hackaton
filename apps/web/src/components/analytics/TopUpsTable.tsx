@@ -5,9 +5,10 @@ import { truncateMiddle, type CocoTopUpRecord } from "./types";
 
 interface TopUpsTableProps {
   topUps: CocoTopUpRecord[];
+  activeWallet?: string;
 }
 
-export function TopUpsTable({ topUps }: TopUpsTableProps) {
+export function TopUpsTable({ topUps, activeWallet }: TopUpsTableProps) {
   return (
     <section aria-labelledby="topups-table-heading" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -21,7 +22,9 @@ export function TopUpsTable({ topUps }: TopUpsTableProps) {
 
       {topUps.length === 0 ? (
         <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 text-sm text-zinc-400">
-          No Coco Wallet top-ups yet.
+          {activeWallet
+            ? "No Coco Wallet top-ups recorded for this wallet yet."
+            : "No Coco Wallet top-ups yet."}
         </div>
       ) : (
         <div

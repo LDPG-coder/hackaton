@@ -8,7 +8,7 @@
     "build": "pnpm --filter @venpay/shared build && next build",
     "start": "next start --hostname 127.0.0.1 --port 3000",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/lib/providers/providers.test.ts src/lib/x402/x402.test.ts src/lib/adapters/adapters.test.ts src/lib/repositories/supabase-client.test.ts src/components/marketplace/HarnessQuickstartTabs.test.ts src/components/marketplace/SavingsCalculator.test.ts"
+    "test": "tsx --test src/lib/providers/providers.test.ts src/lib/x402/x402.test.ts src/lib/adapters/adapters.test.ts src/lib/repositories/supabase-client.test.ts src/components/marketplace/HarnessQuickstartTabs.test.ts src/components/marketplace/SavingsCalculator.test.ts src/components/analytics/wallet-filter.test.ts"
   },
   "dependencies": {
     "@pollar/core": "^0.12.0",
