@@ -648,13 +648,28 @@ test("Layer 4: stdio MCP server executes initialize, tools/list, and tools/call 
         clientInfo: { name: "venpay-e2e-harness", version: "0.1.0" },
       },
     });
-    const initReply = await waitForId(1);
+    const initReply = (await waitForId(1)) as {
+      result?: { capabilities?: { tools?: unknown; resources?: unknown } };
+    };
     assert.ok(initReply.result);
+    assert.ok(initReply.result.capabilities?.resources);
 
     send({ method: "notifications/initialized" });
 
     send({ id: 2, method: "tools/list", params: {} });
-    const listReply = (await waitForId(2)) as { result?: { tools?: Array<{ name: string }> } };
+    const listReply = (await waitForId(2)) as {
+      result?: {
+        tools?: Array<{
+          name: string;
+          _meta?: {
+            ui?: { resourceUri?: string };
+            "com.google.antigravity/ui"?: {
+              entrypoints?: Array<{ type: string; title?: string }>;
+            };
+          };
+        }>;
+      };
+    };
     assert.deepEqual(
       (listReply.result?.tools ?? []).map((t) => t.name).sort(),
       [
@@ -664,6 +679,12 @@ test("Layer 4: stdio MCP server executes initialize, tools/list, and tools/call 
         "venpay_solana_audit",
         "venpay_vault_status",
       ]
+    );
+    const vaultToolMeta = listReply.result?.tools?.find((t) => t.name === "venpay_vault_status")?._meta;
+    assert.equal(vaultToolMeta?.ui?.resourceUri, "ui://venpay/wallet.html");
+    assert.deepEqual(
+      vaultToolMeta?.["com.google.antigravity/ui"]?.entrypoints?.map((e) => e.type),
+      ["aux_pane", "global"]
     );
 
     send({
@@ -687,12 +708,22 @@ test("Layer 4: stdio MCP server executes initialize, tools/list, and tools/call 
       params: { name: "venpay_vault_status", arguments: {} },
     });
     const vaultReply = (await waitForId(4)) as {
-      result?: { content?: Array<{ text?: string }> };
+      result?: {
+        content?: Array<{ text?: string }>;
+        structuredContent?: {
+          vault?: { configured?: boolean };
+          analytics?: { status?: string };
+          tools?: Array<{ slug: string }>;
+        };
+      };
     };
     const vaultJson = JSON.parse(vaultReply.result?.content?.[0]?.text ?? "{}") as {
       configured?: boolean;
     };
     assert.equal(vaultJson.configured, false);
+    assert.equal(vaultReply.result?.structuredContent?.vault?.configured, false);
+    assert.equal(vaultReply.result?.structuredContent?.analytics?.status, "unconfigured");
+    assert.equal(vaultReply.result?.structuredContent?.tools?.length, 3);
 
     // Calling paid tool without configured vault returns graceful MCP isError payload (never crashes stdio)
     send({
@@ -709,6 +740,24 @@ test("Layer 4: stdio MCP server executes initialize, tools/list, and tools/call 
     assert.equal(scrapeErrReply.result?.isError, true);
     assert.match(scrapeErrReply.result?.content?.[0]?.text ?? "", /VENPAY_VAULT_OWNER/);
 
+    send({ id: 6, method: "resources/list", params: {} });
+    const listResReply = (await waitForId(6)) as {
+      result?: { resources?: Array<{ uri: string; mimeType?: string }> };
+    };
+    const walletRes = listResReply.result?.resources?.find((r) => r.uri === "ui://venpay/wallet.html");
+    assert.ok(walletRes, "Expected ui://venpay/wallet.html resource in resources/list");
+    assert.equal(walletRes.mimeType, "text/html;profile=mcp-app");
+
+    send({ id: 7, method: "resources/read", params: { uri: "ui://venpay/wallet.html" } });
+    const readResReply = (await waitForId(7)) as {
+      result?: { contents?: Array<{ uri: string; mimeType?: string; text?: string }> };
+    };
+    const html = readResReply.result?.contents?.[0]?.text ?? "";
+    assert.equal(readResReply.result?.contents?.[0]?.mimeType, "text/html;profile=mcp-app");
+    assert.ok(html.length > 500 && Buffer.byteLength(html, "utf8") < 1024 * 1024);
+    assert.match(html, /<script>/);
+    assert.doesNotMatch(html, /<script[^>]+src=["']https?:/i);
+
     for (const line of stdoutLines) {
       const parsed = JSON.parse(line) as { jsonrpc?: string };
       assert.equal(parsed.jsonrpc, "2.0");
@@ -721,5 +770,145 @@ test("Layer 4: stdio MCP server executes initialize, tools/list, and tools/call 
       setTimeout(resolve, 1_000);
     });
     await new Promise<void>((resolve) => gatewayServer.close(() => resolve()));
+  }
+});
+
+// ============================================================================
+// Layer 5: Wallet Dashboard Analytics Integration & Honest Offline Degradation
+// ============================================================================
+
+test("Layer 5: getWalletDashboard computes live metrics from /api/analytics and never mocks offline state", async () => {
+  const owner = Keypair.generate().publicKey;
+  const delegate = Keypair.generate();
+  const programId = Keypair.generate().publicKey;
+  const vaultPda = deriveVaultPda(programId, owner)[0];
+
+  let failAnalytics = false;
+  const recentIso = new Date(Date.now() - 15 * 60_000).toISOString();
+  const oldIso = new Date(Date.now() - 48 * 3600_000).toISOString();
+
+  const server = http.createServer((req, res) => {
+    if (req.method === "GET" && req.url === "/api/x402/tools") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ tools: [] }));
+      return;
+    }
+    if (req.method === "GET" && req.url?.startsWith("/api/analytics")) {
+      if (failAnalytics) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "ANALYTICS_ERROR" }));
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          backend: "supabase",
+          totalCalls: 2,
+          totalSpentUsd: 0.006,
+          estimatedSavingsUsd: 67.994,
+          receipts: [
+            {
+              id: "r-recent",
+              createdAt: recentIso,
+              toolSlug: "firecrawl_scrape",
+              harness: "antigravity",
+              amountLamports: 2_000_000,
+              estimatedUsd: 0.004,
+              status: "success",
+              txSignature: "5RecentSig111111111111111111111111111111111",
+              explorerUrl: "https://explorer.solana.com/tx/5RecentSig111111111111111111111111111111111?cluster=devnet",
+              cached: false,
+            },
+            {
+              id: "r-old",
+              createdAt: oldIso,
+              toolSlug: "solana_audit",
+              harness: "opencode",
+              amountLamports: 1_000_000,
+              estimatedUsd: 0.002,
+              status: "success",
+              txSignature: "4OldSig1111111111111111111111111111111111111",
+              explorerUrl: "https://explorer.solana.com/tx/4OldSig1111111111111111111111111111111111111?cluster=devnet",
+              cached: true,
+            },
+          ],
+        })
+      );
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+  const addr = server.address();
+  assert(addr && typeof addr !== "string");
+
+  const settler: VaultSettler = {
+    async getVaultStatus() {
+      return {
+        configured: true,
+        network: "solana-devnet",
+        programId: programId.toBase58(),
+        vaultOwner: owner.toBase58(),
+        vaultPda: vaultPda.toBase58(),
+        delegatePublicKey: delegate.publicKey.toBase58(),
+        delegateSolBalance: 0.012,
+        vaultFoundOnChain: true,
+        active: true,
+        balanceLamports: 51_000_000,
+        balanceSol: 0.051,
+        maxPerCallLamports: 10_000_000,
+        maxPerCallSol: 0.01,
+        totalSpentLamports: 54_000_000,
+        callCount: 24,
+        localMaxPerCallLamports: 10_000_000,
+        delegateMatchesVault: true,
+      };
+    },
+    async getToolOnChain() {
+      return null;
+    },
+    async settleCall() {
+      throw new Error("not used in Layer 5");
+    },
+  };
+
+  try {
+    const client = new VenPayX402Client({
+      config: {
+        gatewayUrl: `http://127.0.0.1:${addr.port}`,
+        solanaRpcUrl: "https://api.devnet.solana.com",
+        programId: programId.toBase58(),
+        vaultOwner: owner.toBase58(),
+        maxPerCallLamports: 10_000_000,
+        harness: "antigravity",
+      },
+      settler,
+    });
+
+    const live = await client.getWalletDashboard();
+    assert.equal(live.analytics.status, "live");
+    assert.equal(live.analytics.backend, "supabase");
+    assert.equal(live.analytics.last24hCalls, 1);
+    assert.equal(live.analytics.last24hSpentLamports, 2_000_000);
+    assert.equal(live.analytics.recentReceipts.length, 2);
+    assert.equal(live.analytics.dailyBasis.length, 2);
+
+    const bySlug = new Map(live.tools.map((t) => [t.slug, t]));
+    assert.equal(bySlug.get("solana_audit")?.remainingCalls, 51);
+    assert.equal(bySlug.get("firecrawl_scrape")?.remainingCalls, 25);
+    assert.equal(bySlug.get("elevenlabs_tts")?.remainingCalls, 10);
+
+    // Offline gateway must never synthesize fake receipts
+    failAnalytics = true;
+    const offline = await client.getWalletDashboard();
+    assert.equal(offline.analytics.status, "offline");
+    assert.equal(offline.analytics.last24hCalls, 0);
+    assert.equal(offline.analytics.recentReceipts.length, 0);
+    assert.equal(offline.analytics.dailyBasis.length, 0);
+    assert.equal(offline.vault.balanceLamports, 51_000_000);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });

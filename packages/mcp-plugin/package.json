@@ -10,9 +10,9 @@
     "venpay-mcp": "./dist/cli.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/build-wallet-ui.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "pnpm build && node --test dist/tests/*.test.js",
+    "test": "tsc -p tsconfig.json && node scripts/build-wallet-ui.mjs && node --test dist/tests/*.test.js",
     "start": "node dist/cli.js",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
   },
@@ -22,7 +22,9 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.8.0"
   }
 }

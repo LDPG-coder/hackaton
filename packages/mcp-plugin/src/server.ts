@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -5,6 +8,19 @@ import { loadPluginConfig, type VenPayPluginConfig } from "./config.js";
 import { logError } from "./logger.js";
 import { SolanaVaultClient, type VaultSettler } from "./solana-vault.js";
 import { VenPayX402Client, type CuratedToolSlug, type FetchLike } from "./x402-client.js";
+
+export const WALLET_APP_URI = "ui://venpay/wallet.html";
+export const WALLET_APP_MIME_TYPE = "text/html;profile=mcp-app";
+
+function readWalletAppHtml(): string {
+  const overridePath = process.env.VENPAY_WALLET_APP_HTML?.trim();
+  const defaultPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "wallet-app.html");
+  const targetPath = overridePath || defaultPath;
+  if (!fs.existsSync(targetPath)) {
+    throw new Error(`Missing built MCP App UI bundle at ${targetPath}. Run mcp-plugin build first.`);
+  }
+  return fs.readFileSync(targetPath, "utf8");
+}
 
 function okJson(payload: unknown): CallToolResult {
   return {
@@ -54,17 +70,55 @@ export function createVenPayMcpServer(options: CreateVenPayServerOptions = {}): 
     fetchImpl: options.fetchImpl,
   });
 
-  const server = new McpServer({
-    name: "venpay-wallet",
-    version: "0.1.0",
-  });
+  const server = new McpServer(
+    {
+      name: "venpay-wallet",
+      version: "0.1.0",
+    },
+    {
+      capabilities: {
+        tools: {},
+        resources: {},
+      },
+    }
+  );
+
+  server.registerResource(
+    "venpay-wallet-ui",
+    WALLET_APP_URI,
+    {
+      title: "Ven&Pay Wallet",
+      description:
+        "Interactive Solana Devnet AgentVault balance, guardrails, tool capacity, and live receipt dashboard.",
+      mimeType: WALLET_APP_MIME_TYPE,
+      _meta: {
+        ui: {
+          prefersBorder: false,
+        },
+      },
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: WALLET_APP_MIME_TYPE,
+          text: readWalletAppHtml(),
+          _meta: {
+            ui: {
+              prefersBorder: false,
+            },
+          },
+        },
+      ],
+    })
+  );
 
   server.registerTool(
     "venpay_vault_status",
     {
-      title: "Ven&Pay AgentVault Status",
+      title: "Ven&Pay Wallet",
       description:
-        "Inspect the Solana Devnet AgentVault PDA balance, max_per_call guardrail, and scoped delegate status.",
+        "Inspect the Solana Devnet AgentVault PDA balance, max_per_call guardrail, scoped delegate status, tool capacity, and live recent receipts.",
       inputSchema: {
         vaultOwner: z
           .string()
@@ -73,11 +127,43 @@ export function createVenPayMcpServer(options: CreateVenPayServerOptions = {}): 
           .optional()
           .describe("Optional Solana vault owner address; defaults to VENPAY_VAULT_OWNER."),
       },
+      _meta: {
+        ui: {
+          resourceUri: WALLET_APP_URI,
+        },
+        "com.google.antigravity/ui": {
+          entrypoints: [
+            { type: "aux_pane", title: "Ven&Pay Wallet" },
+            { type: "global", title: "Ven&Pay Wallet" },
+          ],
+        },
+      },
     },
     async (args) => {
       try {
-        const status = await client.getVaultStatus(args.vaultOwner);
-        return okJson(status);
+        const dashboard = await client.getWalletDashboard(args.vaultOwner);
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                {
+                  ...dashboard.vault,
+                  analytics: {
+                    status: dashboard.analytics.status,
+                    backend: dashboard.analytics.backend,
+                    last24hCalls: dashboard.analytics.last24hCalls,
+                    last24hSpentSol: dashboard.analytics.last24hSpentSol,
+                    latestReceipt: dashboard.analytics.recentReceipts[0] ?? null,
+                  },
+                },
+                null,
+                2
+              ),
+            },
+          ],
+          structuredContent: dashboard as unknown as Record<string, unknown>,
+        };
       } catch (err) {
         return errorText("venpay_vault_status", err);
       }

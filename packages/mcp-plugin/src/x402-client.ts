@@ -130,10 +130,72 @@ export interface PaidToolCallResult<T = unknown> {
   payment: PaymentReceiptSummary | null;
 }
 
+export interface WalletReceiptSummary {
+  id: string;
+  createdAt: string;
+  toolSlug: string;
+  harness: string;
+  amountLamports: number;
+  amountSol: number;
+  estimatedUsd: number;
+  status: string;
+  inputSummary: string | null;
+  cached: boolean;
+  txSignature: string;
+  explorerUrl: string;
+}
+
+export interface WalletDailyPoint {
+  createdAt: string;
+  amountLamports: number;
+  estimatedUsd: number;
+}
+
+export interface WalletAnalyticsSnapshot {
+  status: "live" | "offline" | "unconfigured";
+  backend: string | null;
+  error?: string;
+  totalCalls: number;
+  totalSpentUsd: number | null;
+  estimatedSavingsUsd: number | null;
+  last24hCalls: number;
+  last24hSpentLamports: number;
+  last24hSpentSol: number;
+  recentReceipts: WalletReceiptSummary[];
+  dailyBasis: WalletDailyPoint[];
+}
+
+export interface WalletToolCapacity {
+  slug: CuratedToolSlug;
+  mcpToolName: string;
+  name: string;
+  provider: string;
+  priceLamports: number;
+  priceSol: number;
+  estimatedUsd: number;
+  retailMonthlyUsd: number;
+  active: boolean;
+  remainingCalls: number;
+  withinPerCallCap: boolean;
+  totalCallsOnChain?: number;
+}
+
+export interface WalletDashboardSnapshot {
+  gatewayUrl: string;
+  fetchedAt: string;
+  vaultExplorerUrl: string | null;
+  vault: VaultStatusResult;
+  tools: WalletToolCapacity[];
+  analytics: WalletAnalyticsSnapshot;
+}
+
 export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
+const LAMPORTS_PER_SOL_NUM = 1_000_000_000;
 const REQUEST_TIMEOUT_MS = 20_000;
 const DISCOVERY_TIMEOUT_MS = 5_000;
+const ANALYTICS_TIMEOUT_MS = 4_000;
+const DAY_MS = 86_400_000;
 
 async function readJsonSafe(res: Response): Promise<unknown> {
   const text = await res.text();
@@ -169,6 +231,187 @@ export class VenPayX402Client {
       delegateKeypair?.publicKey.toBase58(),
       this.config.maxPerCallLamports
     );
+  }
+
+  async getWalletDashboard(overrideOwner?: string): Promise<WalletDashboardSnapshot> {
+    const targetOwner = overrideOwner?.trim() || this.config.vaultOwner;
+    const [vault, discovery, analytics] = await Promise.all([
+      this.getVaultStatus(overrideOwner),
+      this.discoverTools(),
+      targetOwner
+        ? this.fetchWalletAnalytics(targetOwner)
+        : Promise.resolve<WalletAnalyticsSnapshot>({
+            status: "unconfigured",
+            backend: null,
+            totalCalls: 0,
+            totalSpentUsd: null,
+            estimatedSavingsUsd: null,
+            last24hCalls: 0,
+            last24hSpentLamports: 0,
+            last24hSpentSol: 0,
+            recentReceipts: [],
+            dailyBasis: [],
+          }),
+    ]);
+
+    const balanceLamports = vault.balanceLamports ?? 0;
+    const effectiveMaxPerCall =
+      typeof vault.maxPerCallLamports === "number"
+        ? Math.min(vault.maxPerCallLamports, vault.localMaxPerCallLamports)
+        : vault.localMaxPerCallLamports;
+
+    const tools: WalletToolCapacity[] = discovery.tools.map((entry) => ({
+      slug: entry.slug,
+      mcpToolName: entry.mcpToolName,
+      name: entry.name,
+      provider: entry.provider,
+      priceLamports: entry.priceLamports,
+      priceSol: entry.priceSol,
+      estimatedUsd: entry.estimatedUsd,
+      retailMonthlyUsd: entry.retailMonthlyUsd,
+      active: entry.active,
+      remainingCalls:
+        balanceLamports > 0 && entry.priceLamports > 0
+          ? Math.floor(balanceLamports / entry.priceLamports)
+          : 0,
+      withinPerCallCap: entry.priceLamports <= effectiveMaxPerCall,
+      ...(typeof entry.totalCallsOnChain === "number"
+        ? { totalCallsOnChain: entry.totalCallsOnChain }
+        : {}),
+    }));
+
+    return {
+      gatewayUrl: this.config.gatewayUrl,
+      fetchedAt: new Date().toISOString(),
+      vaultExplorerUrl: vault.vaultPda
+        ? `https://explorer.solana.com/address/${vault.vaultPda}?cluster=devnet`
+        : null,
+      vault,
+      tools,
+      analytics,
+    };
+  }
+
+  private async fetchWalletAnalytics(vaultOwner: string): Promise<WalletAnalyticsSnapshot> {
+    const offline = (error: string): WalletAnalyticsSnapshot => ({
+      status: "offline",
+      backend: null,
+      error,
+      totalCalls: 0,
+      totalSpentUsd: null,
+      estimatedSavingsUsd: null,
+      last24hCalls: 0,
+      last24hSpentLamports: 0,
+      last24hSpentSol: 0,
+      recentReceipts: [],
+      dailyBasis: [],
+    });
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ANALYTICS_TIMEOUT_MS);
+    try {
+      const url = `${this.config.gatewayUrl}/api/analytics?wallet=${encodeURIComponent(vaultOwner)}`;
+      const res = await this.fetchImpl(url, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        return offline(`Gateway analytics returned HTTP ${res.status}`);
+      }
+
+      const raw = (await readJsonSafe(res)) as {
+        backend?: unknown;
+        totalCalls?: unknown;
+        totalSpentUsd?: unknown;
+        estimatedSavingsUsd?: unknown;
+        receipts?: unknown;
+      } | null;
+
+      if (!raw || typeof raw !== "object" || !Array.isArray(raw.receipts)) {
+        return offline("Invalid analytics payload from gateway");
+      }
+
+      const nowMs = Date.now();
+      let last24hCalls = 0;
+      let last24hSpentLamports = 0;
+      const dailyBasis: WalletDailyPoint[] = [];
+      const recentReceipts: WalletReceiptSummary[] = [];
+
+      for (const item of raw.receipts.slice(0, 100)) {
+        if (!item || typeof item !== "object") continue;
+        const r = item as Record<string, unknown>;
+        const createdAt = typeof r.createdAt === "string" ? r.createdAt : "";
+        const createdMs = Date.parse(createdAt);
+        const amountLamports =
+          typeof r.amountLamports === "number" && Number.isFinite(r.amountLamports)
+            ? r.amountLamports
+            : 0;
+        const estimatedUsd =
+          typeof r.estimatedUsd === "number" && Number.isFinite(r.estimatedUsd)
+            ? r.estimatedUsd
+            : 0;
+
+        if (createdAt && Number.isFinite(createdMs)) {
+          dailyBasis.push({ createdAt, amountLamports, estimatedUsd });
+          if (nowMs - createdMs <= DAY_MS && nowMs - createdMs >= -60_000) {
+            last24hCalls += 1;
+            last24hSpentLamports += amountLamports;
+          }
+        }
+
+        if (recentReceipts.length < 8 && typeof r.txSignature === "string" && r.txSignature) {
+          recentReceipts.push({
+            id: typeof r.id === "string" ? r.id : r.txSignature,
+            createdAt,
+            toolSlug: typeof r.toolSlug === "string" ? r.toolSlug : "unknown",
+            harness: typeof r.harness === "string" ? r.harness : "unknown",
+            amountLamports,
+            amountSol: amountLamports / LAMPORTS_PER_SOL_NUM,
+            estimatedUsd,
+            status: typeof r.status === "string" ? r.status : "success",
+            inputSummary: typeof r.inputSummary === "string" ? r.inputSummary : null,
+            cached: r.cached === true,
+            txSignature: r.txSignature,
+            explorerUrl:
+              typeof r.explorerUrl === "string" && r.explorerUrl
+                ? r.explorerUrl
+                : `https://explorer.solana.com/tx/${r.txSignature}?cluster=devnet`,
+          });
+        }
+      }
+
+      const totalCalls =
+        typeof raw.totalCalls === "number" && Number.isFinite(raw.totalCalls)
+          ? raw.totalCalls
+          : raw.receipts.length;
+      const totalSpentUsd =
+        typeof raw.totalSpentUsd === "number" && Number.isFinite(raw.totalSpentUsd)
+          ? raw.totalSpentUsd
+          : null;
+      const estimatedSavingsUsd =
+        typeof raw.estimatedSavingsUsd === "number" && Number.isFinite(raw.estimatedSavingsUsd)
+          ? raw.estimatedSavingsUsd
+          : null;
+
+      return {
+        status: "live",
+        backend: typeof raw.backend === "string" ? raw.backend : null,
+        totalCalls,
+        totalSpentUsd,
+        estimatedSavingsUsd,
+        last24hCalls,
+        last24hSpentLamports,
+        last24hSpentSol: last24hSpentLamports / LAMPORTS_PER_SOL_NUM,
+        recentReceipts,
+        dailyBasis,
+      };
+    } catch (err) {
+      return offline(err instanceof Error ? err.message : "Gateway analytics unreachable");
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async discoverTools(): Promise<{
