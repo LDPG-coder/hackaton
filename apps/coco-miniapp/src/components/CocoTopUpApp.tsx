@@ -33,7 +33,9 @@ import {
   type CocoSessionInfo,
   type SpendAlertState,
 } from "@/lib/coco-bridge";
+import { loadCocoStartupState, shouldShowPreviewDemo } from "@/lib/coco-startup";
 import {
+  isInCocoWebView,
   parseCustomUsdAmount,
   resolveUsableTreasuryAddress,
   TREASURY_UNAVAILABLE_MESSAGE,
@@ -123,6 +125,8 @@ export function CocoTopUpApp() {
     phoneVerified: false,
   });
   const [sessionReady, setSessionReady] = useState(false);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const [sessionReloadKey, setSessionReloadKey] = useState(0);
   const [vaultOwner, setVaultOwner] = useState("");
   const [vaultTouched, setVaultTouched] = useState(false);
   const [selectedUsd, setSelectedUsd] = useState<number>(3);
@@ -232,20 +236,24 @@ export function CocoTopUpApp() {
 
     const token = { cancelled: false };
     (async () => {
-      try {
-        const [cocoSession, alerts] = await Promise.all([
-          getCocoSession(),
-          getSpendAlertState(),
-        ]);
-        if (!token.cancelled) {
-          setSession(cocoSession);
-          setAlertState(alerts);
-          setSessionReady(true);
-        }
-      } catch {
-        if (!token.cancelled) {
-          setSessionReady(true);
-        }
+      const inCocoWebView = isInCocoWebView();
+      const startup = await loadCocoStartupState({
+        inCocoWebView,
+        loadSession: getCocoSession,
+        loadAlerts: getSpendAlertState,
+        fallbackSession: {
+          inWebView: inCocoWebView,
+          address: null,
+          chainId: 137,
+          userName: null,
+          phoneVerified: false,
+        },
+      });
+      if (!token.cancelled) {
+        setSession(startup.session);
+        setAlertState(startup.alerts as SpendAlertState);
+        setSessionError(startup.sessionError);
+        setSessionReady(true);
       }
     })();
 
@@ -257,7 +265,7 @@ export function CocoTopUpApp() {
         clearTimeout(announceTimerRef.current);
       }
     };
-  }, [loadVesRate]);
+  }, [loadVesRate, sessionReloadKey]);
 
   const vaultError = useMemo(() => {
     if (!vaultTouched) return null;
@@ -606,8 +614,30 @@ export function CocoTopUpApp() {
     );
   }
 
-  if (!session.inWebView) {
+  if (shouldShowPreviewDemo(session.inWebView)) {
     return <CocoPreviewDemo />;
+  }
+
+  if (sessionError) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-4 py-8">
+        <p className="text-center text-sm leading-relaxed text-[#F5F5F5]">
+          No pudimos abrir tu sesión de Coco Wallet. Tus recibos siguen en este
+          dispositivo.
+        </p>
+        <Button
+          type="button"
+          size="lg"
+          onClick={() => {
+            setSessionReady(false);
+            setSessionError(null);
+            setSessionReloadKey((value) => value + 1);
+          }}
+        >
+          Reintentar
+        </Button>
+      </main>
+    );
   }
 
   return (

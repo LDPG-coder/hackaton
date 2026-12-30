@@ -20,6 +20,12 @@ import {
   resolveVenPayApiBaseUrl,
 } from "../src/lib/api-base-url";
 import {
+  loadCocoStartupState,
+  shouldShowPreviewDemo,
+  type CocoStartupAlerts,
+  type CocoStartupSession,
+} from "../src/lib/coco-startup";
+import {
   buildPolygonscanTxUrl,
   buildSolanaExplorerTxUrl,
   submitTopUpReceipt,
@@ -250,6 +256,64 @@ test("resolveUsableTreasuryAddress rejects missing, invalid, zero, and burn plac
     parseCocoSdkError(new Error("TREASURY_UNAVAILABLE: missing")),
     /aún no están habilitadas/
   );
+});
+
+test("loadCocoStartupState keeps a valid Coco session when alert lookup rejects", async () => {
+  assert.equal(shouldShowPreviewDemo(false), true);
+  assert.equal(shouldShowPreviewDemo(true), false);
+
+  const startup = await loadCocoStartupState<CocoStartupSession, CocoStartupAlerts>({
+    inCocoWebView: true,
+    loadSession: async () => ({
+      inWebView: true,
+      address: "0xabc0000000000000000000000000000000000123",
+      chainId: 137,
+      userName: "Luis",
+      phoneVerified: true,
+    }),
+    loadAlerts: async () => {
+      throw new Error("NOTIFICATIONS_FAILED: gateway");
+    },
+    fallbackSession: {
+      inWebView: true,
+      address: null,
+      chainId: 137,
+      userName: null,
+      phoneVerified: false,
+    },
+  });
+
+  assert.equal(startup.session.inWebView, true);
+  assert.equal(startup.session.address, "0xabc0000000000000000000000000000000000123");
+  assert.equal(startup.sessionError, null);
+  assert.equal(startup.alerts.enabled, false);
+  assert.equal(shouldShowPreviewDemo(startup.session.inWebView), false);
+});
+
+test("loadCocoStartupState reports a session error inside Coco Wallet without switching to preview", async () => {
+  const startup = await loadCocoStartupState<CocoStartupSession, CocoStartupAlerts>({
+    inCocoWebView: true,
+    loadSession: async () => {
+      throw new Error("NO_SESSION: signed out");
+    },
+    loadAlerts: async () => ({
+      supported: true,
+      enabled: true,
+      pushPermission: "granted",
+      nextRunAt: null,
+    }),
+    fallbackSession: {
+      inWebView: false,
+      address: null,
+      chainId: 137,
+      userName: null,
+      phoneVerified: false,
+    },
+  });
+
+  assert.equal(startup.session.inWebView, true);
+  assert.match(startup.sessionError ?? "", /NO_SESSION/);
+  assert.equal(shouldShowPreviewDemo(startup.session.inWebView), false);
 });
 
 test("resolveVenPayApiBaseUrl prefers env, then production live gateway, then local", () => {

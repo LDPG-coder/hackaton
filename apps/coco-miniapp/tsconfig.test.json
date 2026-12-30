@@ -14,6 +14,7 @@
   },
   "include": [
     "src/lib/api-base-url.ts",
+    "src/lib/coco-startup.ts",
     "src/lib/coco-utils.ts",
     "src/lib/topup-client.ts",
     "src/lib/ves-rate.ts",

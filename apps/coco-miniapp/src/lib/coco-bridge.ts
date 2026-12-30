@@ -204,26 +204,35 @@ export async function getSpendAlertState(): Promise<SpendAlertState> {
     };
   }
 
-  const status = await MiniApp.notifications.status();
-  let nextRunAt: string | null = null;
-  if (status.enabled) {
-    try {
-      const schedules = await MiniApp.notifications.list();
-      const match = schedules.find(
-        (s) => s.key === LOW_BALANCE_NOTIFICATION_KEY && s.status === "active"
-      );
-      nextRunAt = match?.nextRunAt ?? null;
-    } catch {
-      nextRunAt = null;
+  try {
+    const status = await MiniApp.notifications.status();
+    let nextRunAt: string | null = null;
+    if (status.enabled) {
+      try {
+        const schedules = await MiniApp.notifications.list();
+        const match = schedules.find(
+          (s) => s.key === LOW_BALANCE_NOTIFICATION_KEY && s.status === "active"
+        );
+        nextRunAt = match?.nextRunAt ?? null;
+      } catch {
+        nextRunAt = null;
+      }
     }
-  }
 
-  return {
-    supported: true,
-    enabled: status.enabled,
-    pushPermission: status.pushPermission,
-    nextRunAt,
-  };
+    return {
+      supported: true,
+      enabled: status.enabled,
+      pushPermission: status.pushPermission,
+      nextRunAt,
+    };
+  } catch {
+    return {
+      supported: true,
+      enabled: false,
+      pushPermission: "unknown",
+      nextRunAt: null,
+    };
+  }
 }
 
 export async function enableAndScheduleSpendAlert(params: {
