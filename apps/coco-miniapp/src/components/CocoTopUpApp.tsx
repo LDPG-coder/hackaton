@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CocoPreviewDemo } from "@/components/CocoPreviewDemo";
 import { VenPayLogo } from "@/components/VenPayLogo";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +33,13 @@ import {
   type CocoSessionInfo,
   type SpendAlertState,
 } from "@/lib/coco-bridge";
-import { parseCustomUsdAmount } from "@/lib/coco-utils";
+import { loadCocoStartupState, shouldShowPreviewDemo } from "@/lib/coco-startup";
+import {
+  isInCocoWebView,
+  parseCustomUsdAmount,
+  resolveUsableTreasuryAddress,
+  TREASURY_UNAVAILABLE_MESSAGE,
+} from "@/lib/coco-utils";
 import {
   buildPolygonscanTxUrl,
   buildSolanaExplorerTxUrl,
@@ -74,9 +81,9 @@ interface ScopedFeedback {
 }
 
 const PRESET_TIERS: readonly TopUpPreset[] = [
-  { usd: 1, label: "$1", callsLabel: "~250 llamadas" },
-  { usd: 3, label: "$3", callsLabel: "~750 llamadas" },
-  { usd: 5, label: "$5", callsLabel: "~1.2k llamadas" },
+  { usd: 1, label: "$1", callsLabel: "para probar" },
+  { usd: 3, label: "$3", callsLabel: "uso puntual" },
+  { usd: 5, label: "$5", callsLabel: "más margen" },
 ];
 
 const ALERT_THRESHOLDS = [0.5, 1, 2] as const;
@@ -86,9 +93,10 @@ const STORAGE_RECEIPTS_KEY = "venpay_coco_topup_receipts";
 
 const API_BASE_URL = resolveVenPayApiBaseUrl();
 
-const TREASURY_POLYGON_ADDRESS =
-  process.env.NEXT_PUBLIC_COCO_TREASURY_POLYGON_ADDRESS ||
-  "0x000000000000000000000000000000000000dEaD";
+const TREASURY_POLYGON_ADDRESS = resolveUsableTreasuryAddress(
+  process.env.NEXT_PUBLIC_COCO_TREASURY_POLYGON_ADDRESS
+);
+const USDC_TOPUPS_ENABLED = TREASURY_POLYGON_ADDRESS !== null;
 
 const PAGO_MOVIL_BENEFICIARY: PagoMovilBeneficiary = {
   phone: process.env.NEXT_PUBLIC_VENPAY_PAGO_MOVIL_PHONE || "04141234567",
@@ -105,11 +113,7 @@ function shortenAddress(value: string, head = 5, tail = 4): string {
 }
 
 function estimateCallsLabel(usd: number): string {
-  const approx = Math.round(usd * 250);
-  if (approx >= 1000) {
-    return `~${(approx / 1000).toFixed(1).replace(".0", "")}k llamadas`;
-  }
-  return `~${approx} llamadas`;
+  return `$${usd.toFixed(2)}`;
 }
 
 export function CocoTopUpApp() {
@@ -120,6 +124,9 @@ export function CocoTopUpApp() {
     userName: null,
     phoneVerified: false,
   });
+  const [sessionReady, setSessionReady] = useState(false);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const [sessionReloadKey, setSessionReloadKey] = useState(0);
   const [vaultOwner, setVaultOwner] = useState("");
   const [vaultTouched, setVaultTouched] = useState(false);
   const [selectedUsd, setSelectedUsd] = useState<number>(3);
@@ -229,17 +236,24 @@ export function CocoTopUpApp() {
 
     const token = { cancelled: false };
     (async () => {
-      try {
-        const [cocoSession, alerts] = await Promise.all([
-          getCocoSession(),
-          getSpendAlertState(),
-        ]);
-        if (!token.cancelled) {
-          setSession(cocoSession);
-          setAlertState(alerts);
-        }
-      } catch {
-        // Guarded outside Coco WebView
+      const inCocoWebView = isInCocoWebView();
+      const startup = await loadCocoStartupState({
+        inCocoWebView,
+        loadSession: getCocoSession,
+        loadAlerts: getSpendAlertState,
+        fallbackSession: {
+          inWebView: inCocoWebView,
+          address: null,
+          chainId: 137,
+          userName: null,
+          phoneVerified: false,
+        },
+      });
+      if (!token.cancelled) {
+        setSession(startup.session);
+        setAlertState(startup.alerts as SpendAlertState);
+        setSessionError(startup.sessionError);
+        setSessionReady(true);
       }
     })();
 
@@ -251,16 +265,16 @@ export function CocoTopUpApp() {
         clearTimeout(announceTimerRef.current);
       }
     };
-  }, [loadVesRate]);
+  }, [loadVesRate, sessionReloadKey]);
 
   const vaultError = useMemo(() => {
     if (!vaultTouched) return null;
     const trimmed = vaultOwner.trim();
     if (!trimmed) {
-      return "Ingresa la dirección de tu wallet en Solana.";
+      return "Ingresa la dirección de tu billetera Solana.";
     }
     if (!isValidSolanaAddress(trimmed)) {
-      return "Dirección Solana inválida (32–44 caracteres Base58).";
+      return "Esa dirección Solana no es válida.";
     }
     return null;
   }, [vaultOwner, vaultTouched]);
@@ -300,7 +314,7 @@ export function CocoTopUpApp() {
       vaultInputRef.current?.focus();
       setCheckoutFeedback({
         variant: "info",
-        text: "Pega tu dirección directamente dentro del campo Wallet Solana.",
+        text: "Pega tu dirección directamente en el campo Billetera Solana.",
       });
       return;
     }
@@ -318,11 +332,9 @@ export function CocoTopUpApp() {
       persistVaultOwner(text);
       setVaultTouched(true);
       if (isValidSolanaAddress(text)) {
-        schedulePoliteAnnouncement("Wallet Solana válida pegada.");
+        schedulePoliteAnnouncement("Billetera Solana válida pegada.");
       } else {
-        schedulePoliteAnnouncement(
-          "Wallet Solana: Dirección Solana inválida (32–44 caracteres Base58)."
-        );
+        schedulePoliteAnnouncement("Billetera Solana: esa dirección no es válida.");
       }
     } catch {
       vaultInputRef.current?.focus();
@@ -423,9 +435,9 @@ export function CocoTopUpApp() {
     const trimmedVault = vaultOwner.trim();
     if (!trimmedVault || !isValidSolanaAddress(trimmedVault)) {
       const msg = !trimmedVault
-        ? "Ingresa la dirección de tu wallet en Solana."
-        : "Dirección Solana inválida (32–44 caracteres Base58).";
-      schedulePoliteAnnouncement(`Wallet Solana: ${msg}`);
+        ? "Ingresa la dirección de tu billetera Solana."
+        : "Esa dirección Solana no es válida.";
+      schedulePoliteAnnouncement(`Billetera Solana: ${msg}`);
       vaultInputRef.current?.focus();
       return;
     }
@@ -433,7 +445,15 @@ export function CocoTopUpApp() {
     if (!session.inWebView) {
       setCheckoutFeedback({
         variant: "info",
-        text: "Modo vista previa: abre Ven&Pay dentro de Coco Wallet para firmar y confirmar este pago.",
+        text: "Abre Ven&Pay dentro de Coco Wallet para confirmar este pago.",
+      });
+      return;
+    }
+
+    if (paymentMethod === "polygon_usdc" && !TREASURY_POLYGON_ADDRESS) {
+      setCheckoutFeedback({
+        variant: "info",
+        text: TREASURY_UNAVAILABLE_MESSAGE,
       });
       return;
     }
@@ -447,6 +467,9 @@ export function CocoTopUpApp() {
       let reference: string | undefined;
 
       if (paymentMethod === "polygon_usdc") {
+        if (!TREASURY_POLYGON_ADDRESS) {
+          throw new Error(`TREASURY_UNAVAILABLE: ${TREASURY_UNAVAILABLE_MESSAGE}`);
+        }
         const res = await topUpWithPolygonUsdc({
           treasuryAddress: TREASURY_POLYGON_ADDRESS,
           amountUsd: selectedUsd,
@@ -499,7 +522,7 @@ export function CocoTopUpApp() {
       if (syncResult.synced) {
         setCheckoutFeedback({
           variant: "success",
-          text: `Recarga de $${selectedUsd.toFixed(2)} acreditada en tu bóveda Solana.`,
+          text: `Recarga de $${selectedUsd.toFixed(2)} acreditada en tu billetera Solana.`,
         });
       } else {
         setCheckoutFeedback({
@@ -549,7 +572,7 @@ export function CocoTopUpApp() {
       vaultInputRef.current?.focus();
       setAlertFeedback({
         variant: "info",
-        text: "Primero ingresa arriba tu wallet Solana válida para asociar tus alertas.",
+        text: "Primero ingresa arriba tu billetera Solana para asociar las alertas.",
       });
       return;
     }
@@ -557,7 +580,7 @@ export function CocoTopUpApp() {
     if (!session.inWebView) {
       setAlertFeedback({
         variant: "info",
-        text: "Modo vista previa: abre Ven&Pay dentro de Coco Wallet para activar notificaciones push.",
+        text: "Abre Ven&Pay dentro de Coco Wallet para activar las alertas.",
       });
       return;
     }
@@ -582,6 +605,40 @@ export function CocoTopUpApp() {
       setEnablingAlerts(false);
     }
   };
+
+  if (!sessionReady) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-md items-center justify-center px-4 py-8">
+        <p className="text-sm text-[#A3A3A3]">Cargando Ven&amp;Pay...</p>
+      </main>
+    );
+  }
+
+  if (shouldShowPreviewDemo(session.inWebView)) {
+    return <CocoPreviewDemo />;
+  }
+
+  if (sessionError) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-4 py-8">
+        <p className="text-center text-sm leading-relaxed text-[#F5F5F5]">
+          No pudimos abrir tu sesión de Coco Wallet. Tus recibos siguen en este
+          dispositivo.
+        </p>
+        <Button
+          type="button"
+          size="lg"
+          onClick={() => {
+            setSessionReady(false);
+            setSessionError(null);
+            setSessionReloadKey((value) => value + 1);
+          }}
+        >
+          Reintentar
+        </Button>
+      </main>
+    );
+  }
 
   return (
     <>
@@ -622,12 +679,16 @@ export function CocoTopUpApp() {
                   session.inWebView ? "bg-[#00AF71]" : "bg-[#A3A3A3]"
                 }`}
               />
-              {session.inWebView ? "Polygon" : "Vista previa"}
+              Coco Wallet
             </Badge>
           </div>
         </header>
 
-        {/* Primary Jupiter-Style Checkout Card (Fits Above the Fold on 390x844) */}
+        <p className="px-1 text-sm leading-relaxed text-[#A3A3A3]">
+          Recarga saldo para pagar solo las herramientas que uses.
+        </p>
+
+        {/* Primary checkout card */}
         <Card>
           <CardContent className="pt-4">
             <form
@@ -647,7 +708,7 @@ export function CocoTopUpApp() {
                     value="polygon_usdc"
                     className="items-center text-center"
                   >
-                    <span className="font-semibold">USDC Polygon</span>
+                    <span className="font-semibold">USDC</span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="pago_movil_bs"
@@ -804,7 +865,7 @@ export function CocoTopUpApp() {
                   htmlFor="vault-owner-input"
                   className="text-xs font-semibold uppercase tracking-wider text-[#A3A3A3]"
                 >
-                  Wallet Solana <span aria-hidden="true" className="text-[#00AF71]">*</span>
+                  Billetera Solana <span aria-hidden="true" className="text-[#00AF71]">*</span>
                 </label>
                 <div className="relative flex items-center">
                   <Input
@@ -833,11 +894,11 @@ export function CocoTopUpApp() {
                       const trimmed = vaultOwner.trim();
                       if (!trimmed) {
                         schedulePoliteAnnouncement(
-                          "Wallet Solana: Ingresa la dirección de tu wallet en Solana."
+                          "Billetera Solana: ingresa la dirección de tu billetera."
                         );
                       } else if (!isValidSolanaAddress(trimmed)) {
                         schedulePoliteAnnouncement(
-                          "Wallet Solana: Dirección Solana inválida (32–44 caracteres Base58)."
+                          "Billetera Solana: esa dirección no es válida."
                         );
                       }
                     }}
@@ -894,6 +955,13 @@ export function CocoTopUpApp() {
                 ) : null}
               </div>
 
+              {paymentMethod === "polygon_usdc" && !USDC_TOPUPS_ENABLED ? (
+                <Alert role="status" variant="info">
+                  {TREASURY_UNAVAILABLE_MESSAGE} Puedes recargar con Pago Móvil
+                  mientras tanto.
+                </Alert>
+              ) : null}
+
               {/* Contextual Checkout Feedback */}
               {checkoutFeedback ? (
                 <Alert
@@ -908,16 +976,21 @@ export function CocoTopUpApp() {
               <Button
                 type="submit"
                 size="lg"
-                disabled={submitting}
+                disabled={
+                  submitting ||
+                  (paymentMethod === "polygon_usdc" && !USDC_TOPUPS_ENABLED)
+                }
                 className="w-full"
               >
                 {submitting
                   ? "Confirmando..."
-                  : paymentMethod === "polygon_usdc"
-                    ? `Recargar $${selectedUsd.toFixed(2)} USDC`
-                    : estimatedBsFormatted
-                      ? `Pagar Bs. ${estimatedBsFormatted} · Pago Móvil`
-                      : `Pagar $${selectedUsd.toFixed(2)} · Pago Móvil`}
+                  : paymentMethod === "polygon_usdc" && !USDC_TOPUPS_ENABLED
+                    ? "Recargas con USDC no disponibles"
+                    : paymentMethod === "polygon_usdc"
+                      ? `Recargar $${selectedUsd.toFixed(2)} USDC`
+                      : estimatedBsFormatted
+                        ? `Pagar Bs. ${estimatedBsFormatted} · Pago Móvil`
+                        : `Pagar $${selectedUsd.toFixed(2)} · Pago Móvil`}
               </Button>
             </form>
           </CardContent>
@@ -1017,7 +1090,7 @@ export function CocoTopUpApp() {
                       <span className="font-semibold tabular-nums text-[#F5F5F5]">
                         ${item.amountUsd.toFixed(2)} ·{" "}
                         {item.paymentMethod === "polygon_usdc"
-                          ? "USDC Polygon"
+                          ? "USDC"
                           : "Pago Móvil"}
                       </span>
                       <Badge
@@ -1084,10 +1157,9 @@ export function CocoTopUpApp() {
             <span>¿Cómo funciona?</span>
           </summary>
           <p className="pb-2 pl-5 leading-relaxed text-[#A3A3A3]">
-            Con $1–$5 pruebas herramientas reales o construyes una idea puntual
-            sin pagar suscripciones mensuales. El saldo se acredita en tu bóveda
-            Solana Devnet; para firmar pagos reales abre esta Mini App en Coco
-            Wallet.
+            Recargas $1, $3 o $5 y el saldo queda en tu billetera Solana para
+            pagar solo las herramientas que uses. El equivalente en bolívares se
+            calcula con la tasa BCV.
           </p>
         </details>
       </main>

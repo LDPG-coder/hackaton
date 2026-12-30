@@ -4,9 +4,9 @@ import { VenPayPollarProvider } from "@/components/pollar/VenPayPollarProvider";
 import { SandboxWorkspace } from "@/components/sandbox/SandboxWorkspace";
 
 export const metadata: Metadata = {
-  title: "Live Devnet Sandbox — Ven&Pay x402",
+  title: "Try a tool — Ven&Pay",
   description:
-    "Test real HTTP 402 pay-per-call MCP tools on Solana Devnet with a 1-click browser burner wallet or Pollar Wallet.",
+    "Try a real paid AI tool with a demo wallet. You can see the price, the payment, and the result.",
 };
 
 interface SandboxPageProps {

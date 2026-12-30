@@ -5,9 +5,9 @@ import { MarketplaceNav } from "@/components/marketplace/MarketplaceNav";
 import { VenPayPollarProvider } from "@/components/pollar/VenPayPollarProvider";
 
 export const metadata: Metadata = {
-  title: "Analytics — Ven&Pay Devnet Explorer",
+  title: "Activity — Ven&Pay",
   description:
-    "Public Solana Devnet explorer for auditable x402 MCP spend, receipts, and Coco Wallet top-ups.",
+    "See demo payments, receipts, and Coco Wallet top-ups.",
 };
 
 interface AnalyticsPageProps {

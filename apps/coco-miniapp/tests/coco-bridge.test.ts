@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   encodeErc20Transfer,
+  isBurnOrPlaceholderTreasury,
   isInCocoWebView,
   isValidEvmAddress,
   isValidSolanaAddress,
   parseCocoSdkError,
   parseCustomUsdAmount,
+  resolveUsableTreasuryAddress,
+  assertUsableTreasuryAddress,
+  TREASURY_UNAVAILABLE_MESSAGE,
   POLYGON_CHAIN_ID,
   POLYGON_USDC_ADDRESS,
 } from "../src/lib/coco-utils";
@@ -15,6 +19,12 @@ import {
   LOCAL_VENPAY_GATEWAY_URL,
   resolveVenPayApiBaseUrl,
 } from "../src/lib/api-base-url";
+import {
+  loadCocoStartupState,
+  shouldShowPreviewDemo,
+  type CocoStartupAlerts,
+  type CocoStartupSession,
+} from "../src/lib/coco-startup";
 import {
   buildPolygonscanTxUrl,
   buildSolanaExplorerTxUrl,
@@ -50,7 +60,7 @@ test("encodeErc20Transfer encodes fractional and tier USDC amounts accurately an
   assert.equal(POLYGON_CHAIN_ID, 137);
   assert.equal(POLYGON_USDC_ADDRESS, "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359");
 
-  const treasury = "0x000000000000000000000000000000000000dEaD";
+  const treasury = "0x1111111111111111111111111111111111111111";
   for (const [usd, expectedMicro] of [
     [0.01, 10_000n],
     [1, 1_000_000n],
@@ -206,6 +216,110 @@ test("official VES rate parsers, math, and es-VE formatting work accurately", ()
   assert.equal(parseCustomUsdAmount("0.20"), null);
   assert.equal(parseCustomUsdAmount("75"), null);
   assert.equal(parseCustomUsdAmount("abc"), null);
+});
+
+test("resolveUsableTreasuryAddress rejects missing, invalid, zero, and burn placeholder addresses", () => {
+  assert.equal(resolveUsableTreasuryAddress(undefined), null);
+  assert.equal(resolveUsableTreasuryAddress(null), null);
+  assert.equal(resolveUsableTreasuryAddress(""), null);
+  assert.equal(resolveUsableTreasuryAddress("   "), null);
+  assert.equal(resolveUsableTreasuryAddress("0x123"), null);
+  assert.equal(
+    resolveUsableTreasuryAddress("0x000000000000000000000000000000000000dEaD"),
+    null
+  );
+  assert.equal(
+    resolveUsableTreasuryAddress("0x000000000000000000000000000000000000dead"),
+    null
+  );
+  assert.equal(
+    resolveUsableTreasuryAddress("0x0000000000000000000000000000000000000000"),
+    null
+  );
+  assert.equal(isBurnOrPlaceholderTreasury("0x000000000000000000000000000000000000dEaD"), true);
+
+  const liveTreasury = "0x1111111111111111111111111111111111111111";
+  assert.equal(resolveUsableTreasuryAddress(`  ${liveTreasury}  `), liveTreasury);
+  assert.equal(assertUsableTreasuryAddress(liveTreasury), liveTreasury);
+
+  assert.throws(
+    () => assertUsableTreasuryAddress(undefined),
+    (err: unknown) =>
+      err instanceof Error &&
+      err.message.startsWith("TREASURY_UNAVAILABLE:") &&
+      err.message.includes(TREASURY_UNAVAILABLE_MESSAGE)
+  );
+  assert.throws(() =>
+    assertUsableTreasuryAddress("0x000000000000000000000000000000000000dEaD")
+  );
+  assert.match(
+    parseCocoSdkError(new Error("TREASURY_UNAVAILABLE: missing")),
+    /aún no están habilitadas/
+  );
+});
+
+test("loadCocoStartupState keeps a valid Coco session when alert lookup rejects", async () => {
+  assert.equal(shouldShowPreviewDemo(false), true);
+  assert.equal(shouldShowPreviewDemo(true), false);
+
+  const startup = await loadCocoStartupState<CocoStartupSession, CocoStartupAlerts>({
+    inCocoWebView: true,
+    loadSession: async () => ({
+      inWebView: true,
+      address: "0xabc0000000000000000000000000000000000123",
+      chainId: 137,
+      userName: "Luis",
+      phoneVerified: true,
+    }),
+    loadAlerts: async () => {
+      throw new Error("NOTIFICATIONS_FAILED: gateway");
+    },
+    fallbackSession: {
+      inWebView: true,
+      address: null,
+      chainId: 137,
+      userName: null,
+      phoneVerified: false,
+    },
+  });
+
+  assert.equal(startup.session.inWebView, true);
+  assert.equal(startup.session.address, "0xabc0000000000000000000000000000000000123");
+  assert.equal(startup.sessionError, null);
+  assert.equal(startup.alerts.enabled, false);
+  assert.equal(shouldShowPreviewDemo(startup.session.inWebView), false);
+});
+
+test("loadCocoStartupState reports a session error inside Coco Wallet without switching to preview", async () => {
+  let alertsCalls = 0;
+  const startup = await loadCocoStartupState<CocoStartupSession, CocoStartupAlerts>({
+    inCocoWebView: true,
+    loadSession: async () => {
+      throw new Error("NO_SESSION: signed out");
+    },
+    loadAlerts: async () => {
+      alertsCalls += 1;
+      return {
+        supported: true,
+        enabled: true,
+        pushPermission: "granted",
+        nextRunAt: null,
+      };
+    },
+    fallbackSession: {
+      inWebView: false,
+      address: null,
+      chainId: 137,
+      userName: null,
+      phoneVerified: false,
+    },
+  });
+
+  assert.equal(startup.session.inWebView, true);
+  assert.match(startup.sessionError ?? "", /NO_SESSION/);
+  assert.equal(alertsCalls, 0);
+  assert.equal(startup.alerts.enabled, false);
+  assert.equal(shouldShowPreviewDemo(startup.session.inWebView), false);
 });
 
 test("resolveVenPayApiBaseUrl prefers env, then production live gateway, then local", () => {

@@ -85,7 +85,7 @@ export function ReceiptsTable({ receipts, activeWallet }: ReceiptsTableProps) {
           </span>
           {receipts.length === 0 ? (
             <Link href="/sandbox" className={buttonClasses("secondary", "sm")}>
-              Open Sandbox
+              Try a tool
             </Link>
           ) : null}
         </div>

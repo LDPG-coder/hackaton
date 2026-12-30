@@ -96,8 +96,8 @@ export function SavingsCalculator({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-sm font-semibold text-white">Test or build once</span>
-          <p className="text-[11px] text-zinc-500">
+          <span className="text-sm font-semibold text-white">Compare with monthly plans</span>
+          <p className="text-xs text-zinc-400">
             {estimate.selectedCount}{" "}
             {estimate.selectedCount === 1 ? "tool selected" : "tools selected"}
           </p>
@@ -153,7 +153,7 @@ export function SavingsCalculator({
                     : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700 hover:text-white"
                 }`}
               >
-                {tier} calls/tool
+                {tier} calls each
               </button>
             );
           })}

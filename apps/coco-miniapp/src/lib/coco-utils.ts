@@ -2,8 +2,16 @@ export const POLYGON_USDC_ADDRESS = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
 export const POLYGON_CHAIN_ID = 137 as const;
 export const LOW_BALANCE_NOTIFICATION_KEY = "venpay_low_balance";
 
+/** Documented placeholder / burn address. Never send USDC here. */
+export const PLACEHOLDER_TREASURY_POLYGON_ADDRESS =
+  "0x000000000000000000000000000000000000dEaD";
+export const ZERO_EVM_ADDRESS = "0x0000000000000000000000000000000000000000";
+
 const EVM_ADDRESS_REGEX = /^0x[a-fA-F0-9]{40}$/;
 const SOLANA_BASE58_REGEX = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+export const TREASURY_UNAVAILABLE_MESSAGE =
+  "Las recargas con USDC aún no están habilitadas. Falta configurar la cuenta de destino.";
 
 /**
  * Guards every @cocowallet/miniapp-sdk call so the Mini App renders cleanly
@@ -22,6 +30,38 @@ export function isValidSolanaAddress(value: string): boolean {
 
 export function isValidEvmAddress(value: string): boolean {
   return EVM_ADDRESS_REGEX.test(value.trim());
+}
+
+export function isBurnOrPlaceholderTreasury(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  return (
+    normalized === PLACEHOLDER_TREASURY_POLYGON_ADDRESS.toLowerCase() ||
+    normalized === ZERO_EVM_ADDRESS
+  );
+}
+
+/**
+ * Returns a usable Polygon treasury address, or null when USDC top-ups must stay disabled.
+ * Missing, malformed, zero, and the documented burn/placeholder address are all rejected.
+ */
+export function resolveUsableTreasuryAddress(
+  configured: string | undefined | null
+): string | null {
+  const trimmed = configured?.trim() ?? "";
+  if (!trimmed) return null;
+  if (!isValidEvmAddress(trimmed)) return null;
+  if (isBurnOrPlaceholderTreasury(trimmed)) return null;
+  return trimmed;
+}
+
+export function assertUsableTreasuryAddress(
+  configured: string | undefined | null
+): string {
+  const resolved = resolveUsableTreasuryAddress(configured);
+  if (!resolved) {
+    throw new Error(`TREASURY_UNAVAILABLE: ${TREASURY_UNAVAILABLE_MESSAGE}`);
+  }
+  return resolved;
 }
 
 /**
@@ -93,6 +133,9 @@ export function parseCocoSdkError(err: unknown): string {
   }
   if (raw.startsWith("NOTIFICATIONS_FAILED:")) {
     return "El servicio de notificaciones de Coco no pudo programar la alerta. Intenta más tarde.";
+  }
+  if (raw.startsWith("TREASURY_UNAVAILABLE:")) {
+    return TREASURY_UNAVAILABLE_MESSAGE;
   }
   if (raw.startsWith("TX_FAILED:") || raw.startsWith("INVALID_PARAMS:")) {
     return `No se pudo enviar la transacción: ${raw}`;

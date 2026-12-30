@@ -10,22 +10,26 @@ import {
   LOW_BALANCE_NOTIFICATION_KEY,
   POLYGON_CHAIN_ID,
   POLYGON_USDC_ADDRESS,
+  assertUsableTreasuryAddress,
   encodeErc20Transfer,
   isInCocoWebView,
   isValidEvmAddress,
   isValidSolanaAddress,
   parseCocoSdkError,
+  resolveUsableTreasuryAddress,
 } from "./coco-utils";
 
 export {
   LOW_BALANCE_NOTIFICATION_KEY,
   POLYGON_CHAIN_ID,
   POLYGON_USDC_ADDRESS,
+  assertUsableTreasuryAddress,
   encodeErc20Transfer,
   isInCocoWebView,
   isValidEvmAddress,
   isValidSolanaAddress,
   parseCocoSdkError,
+  resolveUsableTreasuryAddress,
 };
 
 export interface CocoSessionInfo {
@@ -108,10 +112,11 @@ export async function topUpWithPolygonUsdc(params: {
     throw new Error("NO_BRIDGE: Abre esta Mini App dentro de Coco Wallet para firmar en Polygon.");
   }
   if (!isValidSolanaAddress(params.solanaVaultOwner)) {
-    throw new Error("La dirección de tu AgentVault en Solana Devnet no es válida.");
+    throw new Error("La dirección de tu billetera Solana no es válida.");
   }
 
-  const data = encodeErc20Transfer(params.treasuryAddress, params.amountUsd);
+  const treasuryAddress = assertUsableTreasuryAddress(params.treasuryAddress);
+  const data = encodeErc20Transfer(treasuryAddress, params.amountUsd);
   const { hash } = await MiniApp.sendTransaction({
     to: POLYGON_USDC_ADDRESS,
     data,
@@ -132,7 +137,7 @@ export async function topUpWithPolygonUsdc(params: {
       tokenName: "USD Coin",
       contractAddress: POLYGON_USDC_ADDRESS,
       decodedMethod: "transfer",
-      comment: `Recarga Ven&Pay para bóveda Solana ${params.solanaVaultOwner.slice(0, 6)}...${params.solanaVaultOwner.slice(-4)}`,
+      comment: `Recarga Ven&Pay para billetera Solana ${params.solanaVaultOwner.slice(0, 6)}...${params.solanaVaultOwner.slice(-4)}`,
       direction: "out",
       chainId: CHAIN_IDS.POLYGON,
     });
@@ -166,7 +171,7 @@ export async function topUpWithPagoMovil(params: {
     throw new Error("NO_BRIDGE: Abre esta Mini App dentro de Coco Wallet para pagar con Pago Móvil.");
   }
   if (!isValidSolanaAddress(params.solanaVaultOwner)) {
-    throw new Error("La dirección de tu AgentVault en Solana Devnet no es válida.");
+    throw new Error("La dirección de tu billetera Solana no es válida.");
   }
 
   const reference = `venpay_${Date.now()}`;
@@ -199,26 +204,35 @@ export async function getSpendAlertState(): Promise<SpendAlertState> {
     };
   }
 
-  const status = await MiniApp.notifications.status();
-  let nextRunAt: string | null = null;
-  if (status.enabled) {
-    try {
-      const schedules = await MiniApp.notifications.list();
-      const match = schedules.find(
-        (s) => s.key === LOW_BALANCE_NOTIFICATION_KEY && s.status === "active"
-      );
-      nextRunAt = match?.nextRunAt ?? null;
-    } catch {
-      nextRunAt = null;
+  try {
+    const status = await MiniApp.notifications.status();
+    let nextRunAt: string | null = null;
+    if (status.enabled) {
+      try {
+        const schedules = await MiniApp.notifications.list();
+        const match = schedules.find(
+          (s) => s.key === LOW_BALANCE_NOTIFICATION_KEY && s.status === "active"
+        );
+        nextRunAt = match?.nextRunAt ?? null;
+      } catch {
+        nextRunAt = null;
+      }
     }
-  }
 
-  return {
-    supported: true,
-    enabled: status.enabled,
-    pushPermission: status.pushPermission,
-    nextRunAt,
-  };
+    return {
+      supported: true,
+      enabled: status.enabled,
+      pushPermission: status.pushPermission,
+      nextRunAt,
+    };
+  } catch {
+    return {
+      supported: true,
+      enabled: false,
+      pushPermission: "unknown",
+      nextRunAt: null,
+    };
+  }
 }
 
 export async function enableAndScheduleSpendAlert(params: {
