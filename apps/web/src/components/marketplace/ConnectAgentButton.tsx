@@ -14,18 +14,18 @@ export function ConnectAgentButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={buttonClasses("secondary", "lg")}
+        className={buttonClasses("secondary", "lg", "w-full sm:w-auto")}
       >
         <TerminalIcon className="h-4 w-4 text-emerald-400" />
-        Connect Agent
+        Connect your editor
       </button>
 
       <ModalDialog
         open={open}
         onClose={() => setOpen(false)}
         titleId="connect-agent-title"
-        title="Connect Your Agent"
-        subtitle="Copy the Agent Setup Prompt or JSON config · scoped Devnet key stays local"
+        title="Connect your editor"
+        subtitle="Copy a setup prompt or config. Your spending key stays on your machine."
       >
         <HarnessQuickstartTabs />
       </ModalDialog>

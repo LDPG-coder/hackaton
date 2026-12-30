@@ -1,73 +1,38 @@
-# Ven&Pay — Pay-Per-Call MCP Wallet & Verified Marketplace on Solana
+# Ven&Pay
 
-> **Stop paying \$20–\$99/month × 10 SaaS subscriptions just to let your AI agent call external tools.**  
-> **Ven&Pay** (*Venezuela & Pay* / *"Ven y Paga"*) brings **`x402` Solana micropayments**, **on-chain spending guardrails**, and **verified MCP tools** directly into **Antigravity, OpenCode, Cursor, and Claude Code** — with Venezuelan top-up rails via **Coco Wallet** and **Pollar**.
+Ven&Pay lets a developer pay only for the AI tools they actually use, instead of buying a monthly plan for each one. It is for people who code with assistants such as Cursor, Claude Code, Antigravity, or OpenCode, including builders in Venezuela who often cannot pay those plans with an international card. For example, a Firecrawl plan is listed at \$19 a month, while reading one public page through Ven&Pay costs about \$0.004; a \$3 top-up is about **Bs. 2.851,94** at the official BCV rate of **Bs. 950,65 per dollar** on 30 December 2026. A plausible path from here is to start with those developers and with Coco Wallet users who can top up in bolívares or USDC, then move settlement to real USDC and add more tools once the first paid calls work reliably.
 
-Built for the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** · Hub: **Build Station Caracas 🇻🇪**
+Built for the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** · Hub: **Build Station Caracas**
 
----
+**Try it:** [web app](https://hackaton-mu-gules.vercel.app) · [Coco mini app](https://venpay-coco.vercel.app) · [existing demo video](https://youtu.be/qsp2LH6BAxs)
 
-## Solana Deployment (Devnet)
+## How it works
 
-**Anchor Program ID (`venpay`):** [`HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9`](https://explorer.solana.com/address/HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9?cluster=devnet)
+1. Load a small balance, from \$1 to \$5.
+2. Use a real tool: scrape a page, make a short voice clip, or check a Solana wallet.
+3. Pay only for that call. Unused balance stays yours, and a spending limit keeps an assistant from draining the wallet.
+
+In Venezuela, the Coco Wallet mini app shows the bolívar equivalent at the live BCV rate and can take Pago Móvil or USDC. Outside Coco Wallet, the same link opens a labeled demonstration of that top-up. No money moves in the demonstration.
+
+This hackathon version settles demo payments on Solana Devnet, so the flow can be tested without real funds. Firecrawl and ElevenLabs run only when the server has those API keys. Design tools such as Figma stay listed as coming soon.
+
+## Live deployment
+
+**Solana program ID (`venpay`):** [`HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9`](https://explorer.solana.com/address/HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9?cluster=devnet)
 
 | Artifact | Value |
 |---|---|
 | **Network** | Solana Devnet |
 | **Program ID (`venpay`)** | `HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9` |
-| **Explorer** | https://explorer.solana.com/address/HV5EKi8RzBSQjHyoLq1FEVGoAN3xUK76xA9kF8gvXqH9?cluster=devnet |
 | **ProtocolConfig PDA** | `GKTF6v58K9NWcMZyZM8d5bSJHYJFDcRvtm9vwZQN7oTn` (5% fee = 500 bps) |
 | **Verified `settle_call` TX** | https://explorer.solana.com/tx/QCrwRdA7cHQPLBdu6cvvEEZ4p8ZSE611r8rtYUfLxmgWjALScH1QySfwqpYm8na6TaFmE9ytt7z4sNDveyyx8?cluster=devnet |
 | **Funded Demo `AgentVault` PDA** | [`C1nukVby4YQs4RU5AoqahEw2DrJCRzi8Ah6dX3EbvRCn`](https://explorer.solana.com/address/C1nukVby4YQs4RU5AoqahEw2DrJCRzi8Ah6dX3EbvRCn?cluster=devnet) |
-| **Live Web App (Vercel)** | [`https://hackaton-mu-gules.vercel.app`](https://hackaton-mu-gules.vercel.app) |
-| **Live Coco Mini App (Vercel)** | [`https://venpay-coco.vercel.app`](https://venpay-coco.vercel.app) |
-| **Demo Video (≤ 2 min)** | [`https://youtu.be/qsp2LH6BAxs`](https://youtu.be/qsp2LH6BAxs) (`01:58` live product demo) |
+| **Live Web App** | [`https://hackaton-mu-gules.vercel.app`](https://hackaton-mu-gules.vercel.app) |
+| **Live Coco Mini App** | [`https://venpay-coco.vercel.app`](https://venpay-coco.vercel.app) |
 
-> **Transparency Note (Hackathon Rule & v1 Boundaries):**  
-> 100% of Ven&Pay (Rust/Anchor Solana program, Next.js `x402` gateway, universal `stdio` MCP proxy, Marketplace/Sandbox/Vault/Analytics UI, and Coco Wallet Mini App) is built from scratch during the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** using standard open-source SDKs and provider APIs (`@solana/web3.js`, `@modelcontextprotocol/sdk`, `@supabase/supabase-js`, `@pollar/react`, `@cocowallet/miniapp-sdk`, Firecrawl, ElevenLabs).  
-> **v1 Hackathon Boundaries:**
-> - **Hackathon Demo Billing & Paid SaaS Subscriptions (No Silent Mocks):** `v1` settles `x402` calls on **Solana Devnet** so anyone can test real `HTTP 402` negotiation, `AgentVault` spend caps, and `settle_call` receipts without financial risk. Because Devnet tokens carry zero fiat value, the gateway does **not** make unbilled calls against third-party paid SaaS plans (`Figma`, `Framer`, `Recraft`, `Spline`, `Linear`, `GitHub Pro` showcase connectors remain non-executable `Coming Soon`), and only runs real **Firecrawl** / **ElevenLabs** calls when server-side hackathon API keys are configured (cleanly returning `HTTP 503 CONFIG_MISSING` otherwise). See [docs/USER_FLOW.md](./docs/USER_FLOW.md) for the full 3-tier execution and economic rationale.
-> - **Open Community MCP Publishing ("Coming Soon"):** Intentionally gated in v1 until automated security sandboxing, schema verification, and stake-slashing audits are complete, ensuring only curated verified tools (`firecrawl_scrape`, `elevenlabs_tts`, `solana_audit`) are exposed.
-> - **Coco Polygon-to-Solana Devnet Credit Bridge:** In v1, `apps/coco-miniapp` uses `@cocowallet/miniapp-sdk` to quote live BCV USD/VES rates (`/api/ves-rate`), record Polygon USDC and Pago Móvil (Bs) top-up intents in Supabase (`coco_topups`), and bridge bounded Devnet demo credits (up to `0.1 SOL` per top-up) to your `AgentVault` via `/api/coco/topup`; Mainnet SPL USDC auto-routing is scheduled for Phase 2.
-> - **`Analytics` Public Devnet Explorer vs. Production Privacy:** In v1, global `/analytics` acts as an auditable **Public Devnet Explorer** (`USING (true)` read policies in Supabase + zero sign-up wall) while **redacting `input_summary` globally and masking `cocoWalletAddress` (`0x...`) across public APIs**. Wallet-scoped `/analytics?wallet=<pubkey>` (used by detected local wallets in UI and IDE `venpay_vault_status`) displays full Devnet receipts including `input_summary`; `GET /api/coco/topup` requires `?solanaVaultOwner=<pubkey>`, `POST /api/coco/topup` enforces a per-wallet relayer cooldown, `vault_settle` verifies on-chain `AgentVault` PDA ownership, and `sandbox_demo` verifies the on-chain fee payer. Production/Mainnet upgrades user analytics to **Sign-In With Solana (SIWS)** (`HttpOnly` sessions), wallet-scoped Supabase RLS, and anonymized public aggregates only.
+USDC top-ups stay disabled until `NEXT_PUBLIC_COCO_TREASURY_POLYGON_ADDRESS` is a real treasury address. The mini app refuses the burn/placeholder address `0x000000000000000000000000000000000000dEaD`.
 
----
-
-## Why Ven&Pay?
-
-1. **The Problem (Especially Acute in Venezuela & LATAM):**  
-   AI coding harnesses (**Antigravity**, **OpenCode**, **Cursor**, **Claude Code**) become dramatically more powerful with external MCP tools (web scraping, voice synthesis, design, on-chain data). Today, every provider demands a separate monthly subscription and an international credit card — or forces devs to trust unverified third-party MCP servers.
-2. **The Solution:**  
-   - **On-Chain Verified MCP Registry & Agent Vault (Solana Rust/Anchor):** Tools are registered on-chain with verifiable pricing and call/reliability counters. Users fund a non-custodial **Agent Vault PDA** with strict `max_per_call` limits and 1-click withdrawal — an agent can never drain your main wallet.
-   - **Universal Harness Plugin (`packages/mcp-plugin`):** One lightweight `stdio` MCP bridge for **Antigravity**, **OpenCode**, **Cursor**, and **Claude Code** that transparently negotiates `HTTP 402 Payment Required` (`x402`), settles micropayments on Solana Devnet, and returns real tool results with **zero SaaS API keys required from the end user**.
-   - **Curated Real Tools Live Today:** Powered by real APIs (**Firecrawl** web extraction, **ElevenLabs** voice synthesis, and **Solana On-Chain Audit**).
-   - **Local Venezuelan Rails:** Onboarding & wallet management via **Pollar**, plus a companion **Coco Wallet Mini App** (`@cocowallet/miniapp-sdk`) to top up credits in **USDC / Pago Móvil (Bs)** and receive push spend alerts.
-
----
-
-## End-to-End User Flow
-
-From needing a one-off paid tool call to settling over `x402` on Solana Devnet and reclaiming unused balance — full walkthrough and billing boundaries in [docs/USER_FLOW.md](./docs/USER_FLOW.md):
-
-```mermaid
-flowchart TD
-    S1["1. Triggering Problem - Need 1 to 10 tool calls without paying monthly SaaS plans"]
-    S2["2. Fund and Identity - Pollar Wallet or Coco Mini App at live BCV VES rate"]
-    S3["3. Scoped AgentVault PDA - Deposit SOL, set max_per_call, authorize delegate"]
-    S4["4. AI Harness or Sandbox - Call MCP tool via local plugin or /sandbox"]
-    S5["5. HTTP 402 and settle_call - Verify Devnet TX, nonce, and unique signature"]
-    T1["Live and Keyed Tiers - solana_audit live; Firecrawl/ElevenLabs keyed (503 if unset)"]
-    T3["Coming Soon Tier - Paid design/SaaS showcase non-executable until Mainnet USDC"]
-    S6["6. Receipt and Withdraw - Log Supabase receipt + withdraw unspent SOL anytime"]
-
-    S1 --> S2 --> S3 --> S4 --> S5 --> T1 --> S6
-    S4 -.->|"Marketplace catalog only"| T3
-```
-
-1. **Need:** A developer wants to test or complete a one-off task without locking into `$15-$49/mo` SaaS subscriptions.
-2. **Top Up & Vault:** Onboard via Pollar or Coco Wallet Mini App (`USDC` / `Pago Móvil Bs` at live BCV rates), fund a non-custodial `AgentVault` PDA, and cap `max_per_call`.
-3. **Call & Settle:** Trigger a tool from Antigravity, OpenCode, Cursor, Claude Code, or `/sandbox`; `packages/mcp-plugin` negotiates `HTTP 402` and signs an atomic `95%/5%` `settle_call` on Solana Devnet.
-4. **Execute Honestly & Reclaim:** Live on-chain RPC runs immediately, Firecrawl/ElevenLabs call real upstream APIs only when server hackathon keys exist (returning `503 CONFIG_MISSING` otherwise), Phase 2 SaaS tools stay gated as `Coming Soon`, and unused SOL remains owner-withdrawable anytime.
+A longer walkthrough of billing boundaries is in [docs/USER_FLOW.md](./docs/USER_FLOW.md).
 
 ---
 
@@ -199,7 +164,7 @@ pnpm dev:coco
 
 Open `http://127.0.0.1:3001` (recommended mobile viewport `412x880`).
 
-Public production URL: [`https://venpay-coco.vercel.app`](https://venpay-coco.vercel.app). Production builds send top-up receipts to `https://hackaton-mu-gules.vercel.app` unless `NEXT_PUBLIC_VENPAY_API_URL` is set. Wallet signing, Pago Móvil, and push alerts still require opening the Mini App inside Coco Wallet.
+Public production URL: [`https://venpay-coco.vercel.app`](https://venpay-coco.vercel.app). Production builds send top-up receipts to `https://hackaton-mu-gules.vercel.app` unless `NEXT_PUBLIC_VENPAY_API_URL` is set. Wallet signing, Pago Móvil, and push alerts still require opening the Mini App inside Coco Wallet. Set `NEXT_PUBLIC_COCO_TREASURY_POLYGON_ADDRESS` to a real treasury before enabling USDC top-ups; the burn/placeholder address is rejected.
 
 ---
 

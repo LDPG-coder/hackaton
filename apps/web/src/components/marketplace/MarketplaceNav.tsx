@@ -12,10 +12,10 @@ const NAV_ITEMS: ReadonlyArray<{
   href: string;
   label: string;
 }> = [
-  { key: "marketplace", href: "/", label: "Marketplace" },
-  { key: "sandbox", href: "/sandbox", label: "Sandbox" },
-  { key: "vault", href: "/vault", label: "Vault" },
-  { key: "analytics", href: "/analytics", label: "Analytics" },
+  { key: "marketplace", href: "/", label: "Tools" },
+  { key: "sandbox", href: "/sandbox", label: "Try" },
+  { key: "vault", href: "/vault", label: "Wallet" },
+  { key: "analytics", href: "/analytics", label: "Activity" },
 ];
 
 export function MarketplaceNav({ activeRoute }: MarketplaceNavProps) {
@@ -29,7 +29,7 @@ export function MarketplaceNav({ activeRoute }: MarketplaceNavProps) {
       </a>
 
       <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <Link
             href="/"
             className="inline-flex min-h-[44px] items-center gap-2.5 rounded-lg text-base font-bold tracking-tight text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
@@ -38,7 +38,7 @@ export function MarketplaceNav({ activeRoute }: MarketplaceNavProps) {
             <span>Ven&amp;Pay</span>
           </Link>
 
-          <nav aria-label="Primary" className="flex flex-wrap items-center gap-1">
+          <nav aria-label="Primary" className="flex items-center gap-0.5 overflow-x-auto sm:gap-1">
             {NAV_ITEMS.map((item) => {
               const isActive = item.key === activeRoute;
               return (

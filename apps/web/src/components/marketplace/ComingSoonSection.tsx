@@ -13,16 +13,15 @@ export function ComingSoonSection() {
             id="design-oneoff-heading"
             className="text-xl font-bold tracking-tight text-white [text-wrap:balance]"
           >
-            Design &amp; One-Off MCPs
+            More tools later
           </h2>
-          <Badge variant="amber">Coming Soon</Badge>
+          <Badge variant="amber">Coming soon</Badge>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-xs text-zinc-500">Curated v1 · Open in v2</span>
           <Button type="button" variant="outline" size="sm" disabled aria-disabled="true">
             <LockIcon className="h-3.5 w-3.5" />
-            + Publish Your MCP
+            Publish a tool
           </Button>
         </div>
       </div>
@@ -55,7 +54,7 @@ export function ComingSoonSection() {
             </div>
 
             <p className="mt-3 border-t border-zinc-800/80 pt-2.5 font-mono text-[11px] text-zinc-500">
-              Skip ~${item.retailMonthlyUsd}/mo
+              Typical plan ~${item.retailMonthlyUsd}/mo
             </p>
           </article>
         ))}
@@ -65,12 +64,11 @@ export function ComingSoonSection() {
         className={`${styles.disclosure} rounded-2xl border border-zinc-800/80 bg-zinc-900/40 px-5`}
       >
         <summary className="flex min-h-[48px] items-center gap-2 py-3 text-sm font-medium text-zinc-400 hover:text-white">
-          <span>Why v1 runs audited providers only</span>
+          <span>Why these tools are not available yet</span>
         </summary>
         <p className="border-t border-zinc-800/80 py-3.5 text-xs leading-relaxed text-zinc-400">
-          v1 executes curated providers verified in ToolRegistry only while automated SSRF
-          sandboxing, deterministic schema pinning, and stake slashing roll out for community and
-          design MCPs.
+          This first version only runs the three tools above. Design and product tools will open
+          after payments move to real USDC and each new tool can be checked safely.
         </p>
       </details>
     </section>

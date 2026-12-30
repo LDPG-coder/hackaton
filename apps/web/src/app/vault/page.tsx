@@ -4,9 +4,9 @@ import { VenPayPollarProvider } from "@/components/pollar/VenPayPollarProvider";
 import { VaultDashboard } from "@/components/vault/VaultDashboard";
 
 export const metadata: Metadata = {
-  title: "AgentVault Dashboard — Ven&Pay",
+  title: "Wallet — Ven&Pay",
   description:
-    "Manage your non-custodial Solana Devnet AgentVault PDA, scoped delegate keys, spending caps, and AI harness MCP configs.",
+    "Create a spending wallet, set a per-call limit, and connect it to your editor.",
 };
 
 export default function VaultPage() {

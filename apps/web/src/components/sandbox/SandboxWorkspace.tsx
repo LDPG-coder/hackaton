@@ -357,7 +357,7 @@ export function SandboxWorkspace({ initialTool }: { initialTool?: string }) {
         if (!pollarConfig.configured || !pollar) {
           throw new AdapterError(
             "WALLET_NOT_CONNECTED",
-            "Pollar API key is not configured in this environment. Use 1-Click Devnet Sandbox."
+            "Pollar is not configured here. Use the instant demo wallet."
           );
         }
         const client = pollar.getClient();
@@ -469,17 +469,15 @@ export function SandboxWorkspace({ initialTool }: { initialTool?: string }) {
       {/* Header */}
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="emerald">Solana Devnet Live</Badge>
-          <Badge variant="violet">x402 HTTP 402 Protocol</Badge>
-          <Badge variant="neutral">Zero User API Keys Required</Badge>
+          <Badge variant="emerald">Demo payments</Badge>
+          <Badge variant="neutral">No personal API keys</Badge>
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl [text-wrap:balance]">
-          1-Click x402 Devnet Sandbox
+          Try a tool
         </h1>
         <p className="max-w-3xl text-sm leading-relaxed text-zinc-400 sm:text-base [text-wrap:pretty]">
-          Execute real paid MCP tools against the Ven&amp;Pay x402 Gateway with an instant
-          browser Devnet burner wallet or Pollar Wallet. Inspect every step live: HTTP 402
-          challenge, Solana Devnet settlement, Explorer link, real tool output, and SaaS savings.
+          Pick a tool, pay with a demo wallet, and see the real result. This page uses
+          Solana Devnet, so the payment is for testing and has no cash value.
         </p>
       </section>
 
@@ -488,9 +486,9 @@ export function SandboxWorkspace({ initialTool }: { initialTool?: string }) {
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <CardTitle>1. Select Payment Rail</CardTitle>
+              <CardTitle>1. Choose how to pay</CardTitle>
               <CardDescription>
-                Choose 1-Click Devnet Sandbox for instant judge testing or connect via Pollar.
+                Use the instant demo wallet, or connect Pollar if you already have one.
               </CardDescription>
             </div>
             <div
@@ -509,7 +507,7 @@ export function SandboxWorkspace({ initialTool }: { initialTool?: string }) {
                     : "border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700 hover:text-white"
                 }`}
               >
-                1-Click Devnet Sandbox
+                Instant demo wallet
               </button>
               <button
                 type="button"
@@ -534,7 +532,7 @@ export function SandboxWorkspace({ initialTool }: { initialTool?: string }) {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-col gap-1">
                   <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-                    Browser Ephemeral Devnet Burner
+                    Demo wallet in this browser
                   </span>
                   <div className="flex flex-wrap items-center gap-2">
                     <code className="rounded bg-zinc-900 px-2 py-1 font-mono text-xs text-emerald-300">
@@ -639,7 +637,7 @@ export function SandboxWorkspace({ initialTool }: { initialTool?: string }) {
                       onClick={() => setSelectedRail("devnet_burner")}
                       className="font-semibold text-emerald-400 underline underline-offset-2"
                     >
-                      1-Click Devnet Sandbox
+                      Instant demo wallet
                     </button>{" "}
                     for instant testing.
                   </p>
@@ -712,10 +710,9 @@ export function SandboxWorkspace({ initialTool }: { initialTool?: string }) {
         {/* Left: Tool Selection & Parameters */}
         <Card className="lg:col-span-5">
           <CardHeader>
-            <CardTitle>2. Configure Verified MCP Tool</CardTitle>
+            <CardTitle>2. Choose a tool</CardTitle>
             <CardDescription>
-              Select one of the 3 curated providers registered in{" "}
-              <code className="text-zinc-200">ToolRegistry</code>.
+              These three tools are available to try now.
             </CardDescription>
           </CardHeader>
 
@@ -904,9 +901,9 @@ export function SandboxWorkspace({ initialTool }: { initialTool?: string }) {
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <CardTitle>3. Live x402 Settlement Inspector</CardTitle>
+                <CardTitle>3. What happened</CardTitle>
                 <CardDescription>
-                  Real-time trace from unpaid HTTP 402 challenge to Devnet finality &amp; output.
+                  Follow the request, the payment, and the tool result.
                 </CardDescription>
               </div>
               {phase === "completed" && (
@@ -978,7 +975,7 @@ export function SandboxWorkspace({ initialTool }: { initialTool?: string }) {
                           setErrorView(null);
                         }}
                       >
-                        Switch to 1-Click Devnet Sandbox
+                        Switch to instant demo wallet
                       </Button>
                     </div>
                   )}

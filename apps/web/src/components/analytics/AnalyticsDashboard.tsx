@@ -215,11 +215,10 @@ export function AnalyticsDashboard({ initialWallet = "" }: AnalyticsDashboardPro
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl [text-wrap:balance]">
-              Analytics
+              Activity
             </h1>
             <p className="mt-1 text-sm text-zinc-400">
-              Public Devnet explorer · Auditable x402 spend &amp; receipts (private SIWS mode in
-              production).
+              Public record of demo payments and receipts. Filter by wallet to see full details.
             </p>
           </div>
           <Button
@@ -364,7 +363,7 @@ export function AnalyticsDashboard({ initialWallet = "" }: AnalyticsDashboardPro
               Retry
             </Button>
             <Link href="/sandbox" className={buttonClasses("secondary", "default")}>
-              Open Sandbox
+              Try a tool
             </Link>
           </div>
         </Alert>

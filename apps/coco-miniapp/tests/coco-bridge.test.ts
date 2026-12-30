@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   encodeErc20Transfer,
+  isBurnOrPlaceholderTreasury,
   isInCocoWebView,
   isValidEvmAddress,
   isValidSolanaAddress,
   parseCocoSdkError,
   parseCustomUsdAmount,
+  resolveUsableTreasuryAddress,
+  assertUsableTreasuryAddress,
+  TREASURY_UNAVAILABLE_MESSAGE,
   POLYGON_CHAIN_ID,
   POLYGON_USDC_ADDRESS,
 } from "../src/lib/coco-utils";
@@ -50,7 +54,7 @@ test("encodeErc20Transfer encodes fractional and tier USDC amounts accurately an
   assert.equal(POLYGON_CHAIN_ID, 137);
   assert.equal(POLYGON_USDC_ADDRESS, "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359");
 
-  const treasury = "0x000000000000000000000000000000000000dEaD";
+  const treasury = "0x1111111111111111111111111111111111111111";
   for (const [usd, expectedMicro] of [
     [0.01, 10_000n],
     [1, 1_000_000n],
@@ -206,6 +210,46 @@ test("official VES rate parsers, math, and es-VE formatting work accurately", ()
   assert.equal(parseCustomUsdAmount("0.20"), null);
   assert.equal(parseCustomUsdAmount("75"), null);
   assert.equal(parseCustomUsdAmount("abc"), null);
+});
+
+test("resolveUsableTreasuryAddress rejects missing, invalid, zero, and burn placeholder addresses", () => {
+  assert.equal(resolveUsableTreasuryAddress(undefined), null);
+  assert.equal(resolveUsableTreasuryAddress(null), null);
+  assert.equal(resolveUsableTreasuryAddress(""), null);
+  assert.equal(resolveUsableTreasuryAddress("   "), null);
+  assert.equal(resolveUsableTreasuryAddress("0x123"), null);
+  assert.equal(
+    resolveUsableTreasuryAddress("0x000000000000000000000000000000000000dEaD"),
+    null
+  );
+  assert.equal(
+    resolveUsableTreasuryAddress("0x000000000000000000000000000000000000dead"),
+    null
+  );
+  assert.equal(
+    resolveUsableTreasuryAddress("0x0000000000000000000000000000000000000000"),
+    null
+  );
+  assert.equal(isBurnOrPlaceholderTreasury("0x000000000000000000000000000000000000dEaD"), true);
+
+  const liveTreasury = "0x1111111111111111111111111111111111111111";
+  assert.equal(resolveUsableTreasuryAddress(`  ${liveTreasury}  `), liveTreasury);
+  assert.equal(assertUsableTreasuryAddress(liveTreasury), liveTreasury);
+
+  assert.throws(
+    () => assertUsableTreasuryAddress(undefined),
+    (err: unknown) =>
+      err instanceof Error &&
+      err.message.startsWith("TREASURY_UNAVAILABLE:") &&
+      err.message.includes(TREASURY_UNAVAILABLE_MESSAGE)
+  );
+  assert.throws(() =>
+    assertUsableTreasuryAddress("0x000000000000000000000000000000000000dEaD")
+  );
+  assert.match(
+    parseCocoSdkError(new Error("TREASURY_UNAVAILABLE: missing")),
+    /aún no están habilitadas/
+  );
 });
 
 test("resolveVenPayApiBaseUrl prefers env, then production live gateway, then local", () => {

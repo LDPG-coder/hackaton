@@ -98,9 +98,8 @@ export function VerifiedToolsGrid() {
             id="verified-tools-heading"
             className="text-xl font-bold tracking-tight text-white [text-wrap:balance]"
           >
-            Live Tools
+            Tools you can try now
           </h2>
-          <Badge variant="emerald">x402 Devnet</Badge>
         </div>
 
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter tools by category">
@@ -144,8 +143,8 @@ export function VerifiedToolsGrid() {
                           {tool.name}
                         </h3>
                         <span
-                          title="Verified on-chain"
-                          aria-label="Verified on-chain"
+                          title="Listed with a public price"
+                          aria-label="Listed with a public price"
                           className="text-emerald-400"
                         >
                           <ShieldCheckIcon className="h-4 w-4" />
@@ -169,14 +168,13 @@ export function VerifiedToolsGrid() {
                 <div className="flex flex-col">
                   <span className="text-sm font-bold tabular-nums text-white">
                     ~${tool.estimatedUsd.toFixed(3)}
-                    <span className="text-xs font-normal text-zinc-400">/call</span>
+                    <span className="text-xs font-normal text-zinc-400"> per call</span>
                   </span>
-                  <span className="font-mono text-[11px] tabular-nums text-zinc-500">
-                    {tool.priceSol} SOL
-                    {typeof calls === "number" && calls > 0
-                      ? ` · ${calls.toLocaleString("en-US")} calls`
-                      : ""}
-                  </span>
+                  {typeof calls === "number" && calls > 0 ? (
+                    <span className="text-[11px] tabular-nums text-zinc-500">
+                      {calls.toLocaleString("en-US")} calls so far
+                    </span>
+                  ) : null}
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -185,7 +183,7 @@ export function VerifiedToolsGrid() {
                     onClick={() => setActiveTool(tool)}
                     className={buttonClasses("ghost", "sm")}
                   >
-                    Details
+                    See more
                   </button>
                   <Link
                     href={`/sandbox?tool=${tool.slug}`}
@@ -205,7 +203,7 @@ export function VerifiedToolsGrid() {
         onClose={() => setActiveTool(null)}
         titleId="tool-detail-title"
         title={activeTool?.name ?? ""}
-        subtitle={activeTool ? `${activeTool.category} · ${activeTool.slug}` : undefined}
+        subtitle={activeTool ? activeTool.category : undefined}
       >
         {activeTool ? (
           <div className="flex flex-col gap-5 text-sm">
@@ -231,18 +229,15 @@ export function VerifiedToolsGrid() {
 
             <div className="grid gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs text-zinc-400">Pay-per-call price</p>
+                <p className="text-xs text-zinc-400">Price per call</p>
                 <p className="mt-1 font-mono text-lg font-bold tabular-nums text-white">
-                  {activeTool.priceSol} SOL{" "}
-                  <span className="text-xs font-normal text-zinc-400">
-                    (~${activeTool.estimatedUsd.toFixed(3)})
-                  </span>
+                  ~${activeTool.estimatedUsd.toFixed(3)}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-zinc-400">vs. Monthly SaaS</p>
+                <p className="text-xs text-zinc-400">Typical monthly plan</p>
                 <p className="mt-1 text-sm font-semibold text-emerald-400">
-                  Save {activeSavingsLabel} vs ${activeTool.retailMonthlyUsd}/mo
+                  ${activeTool.retailMonthlyUsd}/mo · save {activeSavingsLabel} on a few calls
                 </p>
                 {activeCalls > 0 ? (
                   <p className="mt-0.5 text-xs text-zinc-400">
@@ -254,7 +249,7 @@ export function VerifiedToolsGrid() {
 
             <div className="rounded-xl border border-zinc-800/80 bg-zinc-950 p-3.5">
               <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                Example Agent Prompt
+                Example prompt
               </p>
               <p className="mt-1 font-mono text-xs text-zinc-200">
                 &ldquo;{activeTool.samplePrompt}&rdquo;
@@ -266,7 +261,7 @@ export function VerifiedToolsGrid() {
               className={buttonClasses("default", "lg", "w-full")}
             >
               <ZapIcon className="h-4 w-4" />
-              Test in Sandbox
+              Try this tool
             </Link>
           </div>
         ) : null}

@@ -10,9 +10,9 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "Ven&Pay · Recarga y Alertas en Coco Wallet",
+  title: "Ven&Pay · Recarga en Coco Wallet",
   description:
-    "Recarga tu bóveda AgentVault en Solana Devnet desde Venezuela con USDC en Polygon o Pago Móvil (Bs).",
+    "Recarga saldo desde Venezuela con USDC o Pago Móvil y paga solo las herramientas de IA que uses.",
 };
 
 export const viewport: Viewport = {

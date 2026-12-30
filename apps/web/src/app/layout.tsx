@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Ven&Pay — Pay-Per-Call MCP Wallet & Marketplace on Solana (x402)",
+  title: "Ven&Pay — Pay only for the AI tools you use",
   description:
-    "Connect Antigravity, OpenCode, Cursor, and Claude Code to verified paid MCP tools settled atomically via HTTP 402 micropayments on Solana Devnet.",
+    "Load a few dollars, try real AI tools, and skip monthly plans. Built for developers, including top-up from Venezuela with Pago Móvil.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

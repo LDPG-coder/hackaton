@@ -555,17 +555,14 @@ export function VaultDashboard() {
       {/* Header */}
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="emerald">Non-Custodial PDA</Badge>
-          <Badge variant="violet">Program {truncateAddress(programId)}</Badge>
+          <Badge variant="emerald">You keep control</Badge>
         </div>
         <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl [text-wrap:balance]">
-          AgentVault Dashboard &amp; Scoped Delegate Setup
+          Your spending wallet
         </h1>
         <p className="max-w-3xl text-sm leading-relaxed text-zinc-400 sm:text-base [text-wrap:pretty]">
-          Create and fund your on-chain Solana Devnet <code className="text-zinc-200">AgentVault</code>{" "}
-          PDA, enforce per-call spending caps, generate an isolated local{" "}
-          <code className="text-zinc-200">delegate</code> keypair, and copy ready-to-run MCP
-          configs for Antigravity, OpenCode, Claude Code, and Cursor.
+          Create a wallet for tool payments, set a limit per call, and connect it to
+          Antigravity, OpenCode, Claude Code, or Cursor. Unused funds stay withdrawable.
         </p>
       </section>
 
@@ -574,10 +571,9 @@ export function VaultDashboard() {
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <CardTitle>1. Connect Vault Owner Wallet</CardTitle>
+              <CardTitle>1. Connect your wallet</CardTitle>
               <CardDescription>
-                Choose a browser extension wallet, Pollar SIWS wallet, or Devnet Burner for
-                zero-extension setup.
+                Use a browser wallet, Pollar, or the demo wallet in this browser.
               </CardDescription>
             </div>
             <div role="tablist" aria-label="Vault owner wallet type" className="flex flex-wrap gap-2">
@@ -803,7 +799,7 @@ export function VaultDashboard() {
         <Card className="lg:col-span-5">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle>2. On-Chain AgentVault PDA</CardTitle>
+              <CardTitle>2. Wallet status</CardTitle>
               {vault ? (
                 <Badge variant={vault.active ? "emerald" : "amber"}>
                   {vault.active ? "Active" : "Paused"}
