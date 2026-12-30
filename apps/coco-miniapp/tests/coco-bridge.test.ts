@@ -11,6 +11,11 @@ import {
   POLYGON_USDC_ADDRESS,
 } from "../src/lib/coco-utils";
 import {
+  LIVE_VENPAY_GATEWAY_URL,
+  LOCAL_VENPAY_GATEWAY_URL,
+  resolveVenPayApiBaseUrl,
+} from "../src/lib/api-base-url";
+import {
   buildPolygonscanTxUrl,
   buildSolanaExplorerTxUrl,
   submitTopUpReceipt,
@@ -201,4 +206,15 @@ test("official VES rate parsers, math, and es-VE formatting work accurately", ()
   assert.equal(parseCustomUsdAmount("0.20"), null);
   assert.equal(parseCustomUsdAmount("75"), null);
   assert.equal(parseCustomUsdAmount("abc"), null);
+});
+
+test("resolveVenPayApiBaseUrl prefers env, then production live gateway, then local", () => {
+  assert.equal(
+    resolveVenPayApiBaseUrl("https://example.test/gateway/", "production"),
+    "https://example.test/gateway"
+  );
+  assert.equal(resolveVenPayApiBaseUrl("  ", "production"), LIVE_VENPAY_GATEWAY_URL);
+  assert.equal(resolveVenPayApiBaseUrl(undefined, "production"), LIVE_VENPAY_GATEWAY_URL);
+  assert.equal(resolveVenPayApiBaseUrl(undefined, "development"), LOCAL_VENPAY_GATEWAY_URL);
+  assert.equal(resolveVenPayApiBaseUrl(undefined, "test"), LOCAL_VENPAY_GATEWAY_URL);
 });

@@ -40,6 +40,7 @@ import {
   type CocoPaymentMethod,
   type CocoTopUpStatus,
 } from "@/lib/topup-client";
+import { resolveVenPayApiBaseUrl } from "@/lib/api-base-url";
 import {
   calculateVesEquivalent,
   formatVes,
@@ -83,8 +84,7 @@ const ALERT_THRESHOLDS = [0.5, 1, 2] as const;
 const STORAGE_VAULT_KEY = "venpay_coco_solana_vault_owner";
 const STORAGE_RECEIPTS_KEY = "venpay_coco_topup_receipts";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_VENPAY_API_URL || "http://127.0.0.1:3000";
+const API_BASE_URL = resolveVenPayApiBaseUrl();
 
 const TREASURY_POLYGON_ADDRESS =
   process.env.NEXT_PUBLIC_COCO_TREASURY_POLYGON_ADDRESS ||
