@@ -20,6 +20,7 @@ Built for the **Dev3Pack Global Hackathon (Nov 27–29, 2026)** · Hub: **Build 
 | **Verified `settle_call` TX** | https://explorer.solana.com/tx/QCrwRdA7cHQPLBdu6cvvEEZ4p8ZSE611r8rtYUfLxmgWjALScH1QySfwqpYm8na6TaFmE9ytt7z4sNDveyyx8?cluster=devnet |
 | **Funded Demo `AgentVault` PDA** | [`C1nukVby4YQs4RU5AoqahEw2DrJCRzi8Ah6dX3EbvRCn`](https://explorer.solana.com/address/C1nukVby4YQs4RU5AoqahEw2DrJCRzi8Ah6dX3EbvRCn?cluster=devnet) |
 | **Live Web App (Vercel)** | [`https://hackaton-mu-gules.vercel.app`](https://hackaton-mu-gules.vercel.app) |
+| **Live Coco Mini App (Vercel)** | [`https://venpay-coco.vercel.app`](https://venpay-coco.vercel.app) |
 | **Demo Video (≤ 2 min)** | [`https://youtu.be/qsp2LH6BAxs`](https://youtu.be/qsp2LH6BAxs) (`01:58` live product demo) |
 
 > **Transparency Note (Hackathon Rule & v1 Boundaries):**  
@@ -197,6 +198,8 @@ pnpm dev:coco
 ```
 
 Open `http://127.0.0.1:3001` (recommended mobile viewport `412x880`).
+
+Public production URL: [`https://venpay-coco.vercel.app`](https://venpay-coco.vercel.app). Production builds send top-up receipts to `https://hackaton-mu-gules.vercel.app` unless `NEXT_PUBLIC_VENPAY_API_URL` is set. Wallet signing, Pago Móvil, and push alerts still require opening the Mini App inside Coco Wallet.
 
 ---
 
