@@ -53,15 +53,18 @@ export async function loadCocoStartupState<
   }
 
   let session: S = { ...options.fallbackSession, inWebView: true };
-  let sessionError: string | null = null;
   try {
     session = await options.loadSession();
     session = { ...session, inWebView: true };
   } catch (err) {
-    sessionError =
-      err instanceof Error && err.message
-        ? err.message
-        : "No pudimos leer tu sesión de Coco Wallet.";
+    return {
+      session,
+      alerts: fallbackAlerts,
+      sessionError:
+        err instanceof Error && err.message
+          ? err.message
+          : "No pudimos leer tu sesión de Coco Wallet.",
+    };
   }
 
   let alerts = fallbackAlerts;
@@ -71,5 +74,5 @@ export async function loadCocoStartupState<
     alerts = fallbackAlerts;
   }
 
-  return { session, alerts, sessionError };
+  return { session, alerts, sessionError: null };
 }

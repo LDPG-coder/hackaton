@@ -291,17 +291,21 @@ test("loadCocoStartupState keeps a valid Coco session when alert lookup rejects"
 });
 
 test("loadCocoStartupState reports a session error inside Coco Wallet without switching to preview", async () => {
+  let alertsCalls = 0;
   const startup = await loadCocoStartupState<CocoStartupSession, CocoStartupAlerts>({
     inCocoWebView: true,
     loadSession: async () => {
       throw new Error("NO_SESSION: signed out");
     },
-    loadAlerts: async () => ({
-      supported: true,
-      enabled: true,
-      pushPermission: "granted",
-      nextRunAt: null,
-    }),
+    loadAlerts: async () => {
+      alertsCalls += 1;
+      return {
+        supported: true,
+        enabled: true,
+        pushPermission: "granted",
+        nextRunAt: null,
+      };
+    },
     fallbackSession: {
       inWebView: false,
       address: null,
@@ -313,6 +317,8 @@ test("loadCocoStartupState reports a session error inside Coco Wallet without sw
 
   assert.equal(startup.session.inWebView, true);
   assert.match(startup.sessionError ?? "", /NO_SESSION/);
+  assert.equal(alertsCalls, 0);
+  assert.equal(startup.alerts.enabled, false);
   assert.equal(shouldShowPreviewDemo(startup.session.inWebView), false);
 });
 
